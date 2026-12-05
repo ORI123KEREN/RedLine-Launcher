@@ -3,6 +3,7 @@ import type {
   AiConfigState,
   DistractingAppId,
   FocusSetupState,
+  HealthSyncSetupState,
   IdentitySetupState,
   NutritionSetupState,
   OnboardingState,
@@ -98,6 +99,12 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
     preferredTime: 'evening',
     equipment: ['pullup_bar', 'dumbbells'],
   },
+  healthSync: {
+    source: 'health_connect',
+    metrics: ['steps', 'active_calories', 'workouts', 'sleep', 'heart_rate'],
+    dailyStepsGoal: 8000,
+    autoSleepRecoveryAlert: true,
+  },
   wardrobe: {
     audienceFilter: 'unisex',
     styleDirection: 'minimal_dark',
@@ -163,6 +170,13 @@ function loadOnboardingState(): OnboardingState {
         equipment: Array.isArray(parsed.training?.equipment)
           ? parsed.training.equipment
           : INITIAL_ONBOARDING_STATE.training.equipment,
+      },
+      healthSync: {
+        ...INITIAL_ONBOARDING_STATE.healthSync,
+        ...(parsed.healthSync ?? {}),
+        metrics: Array.isArray(parsed.healthSync?.metrics)
+          ? parsed.healthSync.metrics
+          : INITIAL_ONBOARDING_STATE.healthSync.metrics,
       },
       wardrobe: {
         ...INITIAL_ONBOARDING_STATE.wardrobe,
@@ -283,6 +297,13 @@ export function useOnboardingStore() {
     }));
   }, []);
 
+  const updateHealthSync = useCallback((patch: Partial<HealthSyncSetupState>) => {
+    setState((prev) => ({
+      ...prev,
+      healthSync: { ...prev.healthSync, ...patch },
+    }));
+  }, []);
+
   const updateWardrobe = useCallback((patch: Partial<WardrobeSetupState>) => {
     setState((prev) => ({ ...prev, wardrobe: { ...prev.wardrobe, ...patch } }));
   }, []);
@@ -324,6 +345,7 @@ export function useOnboardingStore() {
     toggleBlockedApp,
     updateNutrition,
     updateTraining,
+    updateHealthSync,
     updateWardrobe,
     addUploadedPhoto,
     removeUploadedPhoto,

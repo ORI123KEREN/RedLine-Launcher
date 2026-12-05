@@ -41,6 +41,12 @@ import {
 } from './core/daily/dailyScore';
 import { useDailyRedlineStore } from './core/daily/dailyStore';
 import { computePushUpSetPlan } from './core/daily/training';
+import {
+  evaluateWatchCoordination,
+  getWatchScenarioSnapshot,
+  type WatchHealthSnapshot,
+  type WatchPreviewScenarioId,
+} from './core/daily/healthSync';
 import { LauncherPhoneFrame } from './feature/launcher/LauncherPhoneFrame';
 import { OnboardingExperience } from './feature/onboarding/OnboardingExperience';
 import { RedlineDailyHub } from './feature/hub/RedlineDailyHub';
@@ -145,11 +151,16 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [focusPhoneOnly, setFocusPhoneOnly] = useState(false);
 
-  // Stage 3 Preview State (Auto Media Player & Quiet Inbox)
+  // Stage 3 Preview State (Auto Media Player, Quiet Inbox & Watch Health Connect Preview)
   const [mediaVisible, setMediaVisible] = useState(true);
   const [mediaPlaying, setMediaPlaying] = useState(true);
   const [trackIndex, setTrackIndex] = useState(0);
   const [quietInbox, setQuietInbox] = useState<QuietInboxItem[]>(INITIAL_QUIET_INBOX);
+  const [watchScenario, setWatchScenario] = useState<WatchPreviewScenarioId>('balanced');
+  const [watchSnapshot, setWatchSnapshot] = useState<WatchHealthSnapshot>(() =>
+    getWatchScenarioSnapshot('balanced')
+  );
+  const [nightScheduleTightened, setNightScheduleTightened] = useState(false);
 
   const toastTimerRef = useRef<number | null>(null);
 
@@ -411,7 +422,14 @@ export default function App() {
         if (!parsed || typeof parsed !== 'object') return false;
         const focus = parsed.focus as { dailyBudgetMinutes?: number } | undefined;
         const modules = parsed.modules as { nutrition?: boolean; wardrobe?: boolean } | undefined;
+        const healthSyncImported = parsed.healthSync as
+          | Partial<typeof onboarding.state.healthSync>
+          | undefined;
         const ls = parsed.launcherSettings as Partial<typeof settings> | undefined;
+
+        if (healthSyncImported && typeof healthSyncImported === 'object') {
+          onboarding.updateHealthSync(healthSyncImported);
+        }
 
         updateSettings({
           ...(typeof focus?.dailyBudgetMinutes === 'number'
@@ -517,6 +535,47 @@ export default function App() {
     ]
   );
 
+  const watchCoordination = useMemo(
+    () =>
+      evaluateWatchCoordination({
+        healthSync: onboarding.state.healthSync,
+        snapshot: watchSnapshot,
+        currentNightLockTime: settings.nightLockTime,
+      }),
+    [onboarding.state.healthSync, watchSnapshot, settings.nightLockTime]
+  );
+
+  const handleSelectWatchScenario = useCallback((id: WatchPreviewScenarioId) => {
+    setWatchScenario(id);
+    setWatchSnapshot(getWatchScenarioSnapshot(id));
+    setNightScheduleTightened(false);
+  }, []);
+
+  const handleSyncWatchNow = useCallback(() => {
+    const t = new Date();
+    const label = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+    setWatchSnapshot((prev) => ({
+      ...prev,
+      steps: prev.steps + 140,
+      lastSyncedLabel: label,
+    }));
+    showToast('Health Connect synced');
+  }, [showToast]);
+
+  const handleEnableHealthConnect = useCallback(() => {
+    onboarding.updateHealthSync({ source: 'health_connect' });
+    showToast('Health Connect preview enabled');
+  }, [onboarding, showToast]);
+
+  const handleTightenNightSchedule = useCallback(
+    (targetTime: string) => {
+      updateSettings({ nightLockTime: targetTime });
+      setNightScheduleTightened(true);
+      showToast(`Night Redline tightened to ${targetTime}`);
+    },
+    [showToast, updateSettings]
+  );
+
   const effectiveModules = useMemo(
     () => ({
       focus: true,
@@ -526,18 +585,20 @@ export default function App() {
     [settings.activeModules]
   );
 
+  const effectiveTrainingDay = daily.today.trainingDay || watchCoordination.fuelBoostActive;
+
   const dailyOutfit = useMemo(
     () =>
       pickDailyOutfit({
         wardrobe: onboarding.state.wardrobe,
         language: 'en',
-        trainingDay: daily.today.trainingDay,
+        trainingDay: effectiveTrainingDay,
         shuffleIndex: daily.today.outfitShuffleIndex,
         yesterdayItemIds: daily.yesterdayOutfitItemIds,
       }),
     [
       onboarding.state.wardrobe,
-      daily.today.trainingDay,
+      effectiveTrainingDay,
       daily.today.outfitShuffleIndex,
       daily.yesterdayOutfitItemIds,
     ]
@@ -553,10 +614,16 @@ export default function App() {
   );
   const todayTargetCalories =
     nutritionTargets.dailyCaloriesKcal +
-    (daily.today.trainingDay ? TRAINING_DAY_CALORIE_BOOST : 0);
+    Math.max(
+      daily.today.trainingDay ? TRAINING_DAY_CALORIE_BOOST : 0,
+      watchCoordination.fuelBonusKcal
+    );
   const todayTargetProteinG =
     nutritionTargets.dailyProteinG +
-    (daily.today.trainingDay ? TRAINING_DAY_PROTEIN_BOOST : 0);
+    Math.max(
+      daily.today.trainingDay ? TRAINING_DAY_PROTEIN_BOOST : 0,
+      watchCoordination.fuelBonusProteinG
+    );
 
   const scoreBreakdown = useMemo(
     () =>
@@ -578,6 +645,12 @@ export default function App() {
           exercisesTotal: daily.today.workoutExercises.length,
           workoutCompleted: daily.today.workoutCompleted,
         },
+        watch: {
+          connected: watchCoordination.isConnected,
+          steps: watchSnapshot.steps,
+          stepsGoal: onboarding.state.healthSync.dailyStepsGoal,
+          syncedWorkout: watchCoordination.autoWorkoutDetected,
+        },
       }),
     [
       effectiveModules,
@@ -588,6 +661,10 @@ export default function App() {
       daily.today.workoutExercises,
       daily.today.workoutCompleted,
       onboarding.state.training.dailyPushUpsGoal,
+      onboarding.state.healthSync.dailyStepsGoal,
+      watchCoordination.isConnected,
+      watchCoordination.autoWorkoutDetected,
+      watchSnapshot.steps,
       settings.dailyBudgetMinutes,
       consumedCalories,
       todayTargetCalories,
@@ -631,6 +708,15 @@ export default function App() {
       tasks={daily.today.tasks}
       scoreBreakdown={scoreBreakdown}
       streakDays={streakDays}
+      healthSync={onboarding.state.healthSync}
+      watchSnapshot={watchSnapshot}
+      watchCoordination={watchCoordination}
+      watchScenario={watchScenario}
+      nightScheduleTightened={nightScheduleTightened}
+      onSelectWatchScenario={handleSelectWatchScenario}
+      onSyncWatchNow={handleSyncWatchNow}
+      onEnableHealthConnect={handleEnableHealthConnect}
+      onTightenNightSchedule={handleTightenNightSchedule}
       onToggleTrainingDay={daily.toggleTrainingDay}
       onAddPushUps={daily.addPushUps}
       onUndoPushUps={daily.undoPushUps}
@@ -812,6 +898,7 @@ export default function App() {
             onToggleBlockedApp={onboarding.toggleBlockedApp}
             onUpdateNutrition={onboarding.updateNutrition}
             onUpdateTraining={onboarding.updateTraining}
+            onUpdateHealthSync={onboarding.updateHealthSync}
             onUpdateWardrobe={onboarding.updateWardrobe}
             onAddWardrobePhoto={onboarding.addUploadedPhoto}
             onRemoveWardrobePhoto={onboarding.removeUploadedPhoto}

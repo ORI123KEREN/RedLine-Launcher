@@ -479,9 +479,13 @@ export function Step5Blueprint({
                 ))}
               </ul>
             </div>
-            <div className="mt-4 flex items-center justify-between border-t border-white/6 pt-3 font-mono-clock text-[11px] text-[#9CA3AF]">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/6 pt-3 font-mono-clock text-[11px] text-[#9CA3AF]">
               <span>{state.training.dailyPushUpsGoal} push-ups / day</span>
-              <span>{state.training.weeklyTrainingDays} sessions / wk</span>
+              <span>
+                {state.healthSync.source === 'none'
+                  ? `${state.training.weeklyTrainingDays} sessions / wk`
+                  : `${state.healthSync.dailyStepsGoal.toLocaleString('en-US')} steps · ${state.healthSync.source === 'health_connect' ? 'Health Connect' : 'Google Fit'}`}
+              </span>
             </div>
           </article>
 

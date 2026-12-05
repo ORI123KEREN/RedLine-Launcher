@@ -35,6 +35,12 @@ export interface DailyScoreInputs {
     exercisesTotal: number;
     workoutCompleted: boolean;
   };
+  watch?: {
+    connected: boolean;
+    steps: number;
+    stepsGoal: number;
+    syncedWorkout: boolean;
+  };
 }
 
 export interface DailyScoreBreakdown {
@@ -131,9 +137,23 @@ export function calculateDailyRedlineScore(inputs: DailyScoreInputs): DailyScore
 
   let trainingOnTrack: boolean | null = null;
   if (inputs.training) {
-    const trainingEval = evaluateTrainingProgress(inputs.training);
-    trainingOnTrack = trainingEval.isTrainingAchieved;
-    weights.push({ weight: 15, value: trainingEval.trainingScore });
+    const effectiveWorkoutDone =
+      inputs.training.workoutCompleted || Boolean(inputs.watch?.connected && inputs.watch?.syncedWorkout);
+    const trainingEval = evaluateTrainingProgress({
+      ...inputs.training,
+      workoutCompleted: effectiveWorkoutDone,
+    });
+    const stepsRatio =
+      inputs.watch?.connected && inputs.watch.stepsGoal > 0
+        ? Math.min(1, Math.max(0, inputs.watch.steps) / inputs.watch.stepsGoal)
+        : null;
+    const stepsGoalMet = stepsRatio !== null && stepsRatio >= 1;
+    const blendedTrainingScore =
+      stepsRatio !== null
+        ? Math.round(trainingEval.trainingScore * 0.7 + stepsRatio * 100 * 0.3)
+        : trainingEval.trainingScore;
+    trainingOnTrack = trainingEval.isTrainingAchieved || stepsGoalMet;
+    weights.push({ weight: 15, value: Math.min(100, blendedTrainingScore) });
   }
 
   const totalWeight = weights.reduce((sum, w) => sum + w.weight, 0);

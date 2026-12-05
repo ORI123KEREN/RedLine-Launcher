@@ -141,6 +141,21 @@ export interface TrainingSetupState {
   equipment: EquipmentId[];
 }
 
+export type HealthSyncSource = 'health_connect' | 'google_fit' | 'none';
+export type HealthMetricId =
+  | 'steps'
+  | 'active_calories'
+  | 'workouts'
+  | 'sleep'
+  | 'heart_rate';
+
+export interface HealthSyncSetupState {
+  source: HealthSyncSource;
+  metrics: HealthMetricId[];
+  dailyStepsGoal: number;
+  autoSleepRecoveryAlert: boolean;
+}
+
 export type StyleDirection =
   | 'minimal_dark'
   | 'smart_casual'
@@ -206,6 +221,7 @@ export interface OnboardingState {
   focus: FocusSetupState;
   nutrition: NutritionSetupState;
   training: TrainingSetupState;
+  healthSync: HealthSyncSetupState;
   wardrobe: WardrobeSetupState;
   aiConfig: AiConfigState;
 }
@@ -270,6 +286,12 @@ export interface RedlineExportSchema {
     weeklyTrainingDays: number;
     preferredTime: TrainingTimePref;
     equipment: EquipmentId[];
+  };
+  healthSync: {
+    source: HealthSyncSource;
+    metrics: HealthMetricId[];
+    dailyStepsGoal: number;
+    autoSleepRecoveryAlert: boolean;
   };
   wardrobe: {
     enabled: boolean;

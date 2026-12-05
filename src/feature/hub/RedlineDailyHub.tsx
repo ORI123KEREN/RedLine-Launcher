@@ -15,10 +15,15 @@ import {
   Undo2,
 } from 'lucide-react';
 import type { ShadeTaskItem } from '../../core/model/types';
-import type { WorkoutStyleId } from '../../core/onboarding/types';
+import type { HealthSyncSetupState, WorkoutStyleId } from '../../core/onboarding/types';
 import type { MealPresetItem } from '../../core/daily/mealParser';
 import type { LoggedMealEntry } from '../../core/daily/dailyStore';
 import type { WorkoutExerciseItem } from '../../core/daily/training';
+import type {
+  WatchCoordinationResult,
+  WatchHealthSnapshot,
+  WatchPreviewScenarioId,
+} from '../../core/daily/healthSync';
 import {
   TRAINING_DAY_CALORIE_BOOST,
   TRAINING_DAY_PROTEIN_BOOST,
@@ -27,6 +32,7 @@ import {
   type StreakDay,
 } from '../../core/daily/dailyScore';
 import { TrainingDailyCard } from './TrainingDailyCard';
+import { WatchHealthSyncCard } from './WatchHealthSyncCard';
 
 interface RedlineDailyHubProps {
   compact?: boolean;
@@ -55,6 +61,15 @@ interface RedlineDailyHubProps {
   tasks: ShadeTaskItem[];
   scoreBreakdown: DailyScoreBreakdown;
   streakDays: StreakDay[];
+  healthSync: HealthSyncSetupState;
+  watchSnapshot: WatchHealthSnapshot;
+  watchCoordination: WatchCoordinationResult;
+  watchScenario: WatchPreviewScenarioId;
+  nightScheduleTightened: boolean;
+  onSelectWatchScenario: (id: WatchPreviewScenarioId) => void;
+  onSyncWatchNow: () => void;
+  onEnableHealthConnect: () => void;
+  onTightenNightSchedule: (targetTime: string) => void;
   onToggleTrainingDay: () => void;
   onAddPushUps: (amount: number) => void;
   onUndoPushUps: () => void;
@@ -96,6 +111,15 @@ export function RedlineDailyHub({
   tasks,
   scoreBreakdown,
   streakDays,
+  healthSync,
+  watchSnapshot,
+  watchCoordination,
+  watchScenario,
+  nightScheduleTightened,
+  onSelectWatchScenario,
+  onSyncWatchNow,
+  onEnableHealthConnect,
+  onTightenNightSchedule,
   onToggleTrainingDay,
   onAddPushUps,
   onUndoPushUps,
@@ -117,8 +141,19 @@ export function RedlineDailyHub({
   const [taskInput, setTaskInput] = useState('');
   const [lastDeletedMeal, setLastDeletedMeal] = useState<LoggedMealEntry | null>(null);
 
-  const targetCalories = baseCalories + (trainingDay ? TRAINING_DAY_CALORIE_BOOST : 0);
-  const targetProteinG = baseProteinG + (trainingDay ? TRAINING_DAY_PROTEIN_BOOST : 0);
+  const effectiveFuelBonusKcal = Math.max(
+    trainingDay ? TRAINING_DAY_CALORIE_BOOST : 0,
+    watchCoordination.fuelBonusKcal
+  );
+  const effectiveFuelBonusProteinG = Math.max(
+    trainingDay ? TRAINING_DAY_PROTEIN_BOOST : 0,
+    watchCoordination.fuelBonusProteinG
+  );
+  const effectiveTrainingActive = trainingDay || watchCoordination.fuelBoostActive;
+  const effectiveWorkoutCompleted = workoutCompleted || watchCoordination.autoWorkoutDetected;
+
+  const targetCalories = baseCalories + effectiveFuelBonusKcal;
+  const targetProteinG = baseProteinG + effectiveFuelBonusProteinG;
   const consumedCalories = meals.reduce((sum, m) => sum + m.kcal, 0);
   const consumedProteinG = meals.reduce((sum, m) => sum + m.proteinG, 0);
   const remainingCalories = targetCalories - consumedCalories;
@@ -304,7 +339,22 @@ export function RedlineDailyHub({
         </div>
       </section>
 
-      {/* ==================== 2. TRAINING & PUSH-UPS ==================== */}
+      {/* ==================== 2. WATCH & HEALTH SYNC + SLEEP RECOVERY ==================== */}
+      <WatchHealthSyncCard
+        compact={compact}
+        healthSync={healthSync}
+        snapshot={watchSnapshot}
+        coordination={watchCoordination}
+        activeScenario={watchScenario}
+        nightLockTime={nightLockTime}
+        nightScheduleTightened={nightScheduleTightened}
+        onSelectScenario={onSelectWatchScenario}
+        onSyncNow={onSyncWatchNow}
+        onEnableHealthConnect={onEnableHealthConnect}
+        onTightenNightSchedule={onTightenNightSchedule}
+      />
+
+      {/* ==================== 3. TRAINING & PUSH-UPS ==================== */}
       <TrainingDailyCard
         compact={compact}
         workoutStyle={workoutStyle}
@@ -313,8 +363,8 @@ export function RedlineDailyHub({
         pushUpSetPlanLabel={pushUpSetPlanLabel}
         canUndoPushUps={canUndoPushUps}
         exercises={workoutExercises}
-        workoutCompleted={workoutCompleted}
-        trainingDayActive={trainingDay}
+        workoutCompleted={effectiveWorkoutCompleted}
+        trainingDayActive={effectiveTrainingActive}
         onAddPushUps={onAddPushUps}
         onUndoPushUps={onUndoPushUps}
         onToggleExercise={onToggleWorkoutExercise}

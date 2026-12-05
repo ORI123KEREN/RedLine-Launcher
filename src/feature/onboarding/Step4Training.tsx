@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Clock, Dumbbell, Flame, Layers, Zap } from 'lucide-react';
+import { Clock, Dumbbell, Flame, Layers, Moon, Watch, Zap } from 'lucide-react';
 import {
   PUSH_UP_GOAL_PRESETS,
   WORKOUT_STYLES,
   computePushUpSetPlan,
 } from '../../core/daily/training';
+import { STEPS_GOAL_PRESETS } from '../../core/daily/healthSync';
 import type {
   EquipmentId,
   FitnessLevel,
+  HealthMetricId,
+  HealthSyncSetupState,
+  HealthSyncSource,
   MaxPushUpsBracket,
   TrainingSetupState,
   TrainingTimePref,
@@ -15,9 +19,11 @@ import type {
 
 interface Step4TrainingProps {
   training: TrainingSetupState;
+  healthSync: HealthSyncSetupState;
   stepIndex?: number;
   totalSteps?: number;
   onUpdate: (patch: Partial<TrainingSetupState>) => void;
+  onUpdateHealthSync: (patch: Partial<HealthSyncSetupState>) => void;
 }
 
 const FITNESS_LEVELS: { id: FitnessLevel; title: string; desc: string }[] = [
@@ -46,17 +52,67 @@ const EQUIPMENT_OPTIONS: { id: EquipmentId; label: string }[] = [
   { id: 'full_gym', label: 'Full Gym Access' },
 ];
 
+const HEALTH_SYNC_SOURCES: { id: HealthSyncSource; title: string; desc: string }[] = [
+  {
+    id: 'health_connect',
+    title: 'Google Health Connect',
+    desc: 'Recommended · Works with Google Fit, GloryFitPro/Zeblaze, Samsung, Xiaomi, Pixel & Garmin',
+  },
+  {
+    id: 'google_fit',
+    title: 'Google Fit (via Health Connect)',
+    desc: 'Syncs daily steps, workouts, sleep & heart rate via Google Fit',
+  },
+  {
+    id: 'none',
+    title: 'No Watch / Phone Only',
+    desc: 'Track push-ups, checklists & meals manually with zero watch sensors',
+  },
+];
+
+const HEALTH_METRICS: { id: HealthMetricId; label: string }[] = [
+  { id: 'steps', label: 'Steps' },
+  { id: 'active_calories', label: 'Active Calories' },
+  { id: 'workouts', label: 'Workouts' },
+  { id: 'sleep', label: 'Sleep' },
+  { id: 'heart_rate', label: 'Heart Rate' },
+];
+
 export function Step4Training({
   training,
+  healthSync,
   stepIndex = 4,
   totalSteps = 6,
   onUpdate,
+  onUpdateHealthSync,
 }: Step4TrainingProps) {
   const isPresetGoal = (PUSH_UP_GOAL_PRESETS as readonly number[]).includes(
     training.dailyPushUpsGoal
   );
   const [customOpen, setCustomOpen] = useState(!isPresetGoal);
   const [customDraft, setCustomDraft] = useState(String(training.dailyPushUpsGoal));
+
+  const isPresetSteps = (STEPS_GOAL_PRESETS as readonly number[]).includes(
+    healthSync.dailyStepsGoal
+  );
+  const [customStepsOpen, setCustomStepsOpen] = useState(!isPresetSteps);
+  const [customStepsDraft, setCustomStepsDraft] = useState(String(healthSync.dailyStepsGoal));
+
+  const toggleMetric = (id: HealthMetricId) => {
+    const exists = healthSync.metrics.includes(id);
+    const next = exists
+      ? healthSync.metrics.filter((m) => m !== id)
+      : [...healthSync.metrics, id];
+    onUpdateHealthSync({ metrics: next.length > 0 ? next : ['steps'] });
+  };
+
+  const handleCustomStepsChange = (raw: string) => {
+    setCustomStepsDraft(raw);
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed >= 1000 && parsed <= 50000) {
+      onUpdateHealthSync({ dailyStepsGoal: Math.round(parsed) });
+    }
+  };
 
   const setPlan = useMemo(
     () => computePushUpSetPlan(training.dailyPushUpsGoal, training.maxPushUpsInOneSet),
@@ -369,6 +425,176 @@ export function Step4Training({
             );
           })}
         </div>
+      </section>
+
+      {/* Smartwatch & Google Health Connect / Google Fit Sync */}
+      <section
+        data-testid="health-sync-setup-section"
+        className="rounded-2xl border border-white/8 bg-[#15171E] p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Watch size={15} className="text-[#E53935]" aria-hidden="true" />
+            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">
+              Smartwatch & Health Connect Sync (Android)
+            </h3>
+          </div>
+          <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
+            Exported to redline_profile.json
+          </span>
+        </div>
+        <p className="mt-1 text-[12px] text-[#9CA3AF]">
+          Choose how your Android phone bridges smartwatch data into Redline Hub — permissions are
+          granted directly inside the Android app via Google Health Connect.
+        </p>
+
+        <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {HEALTH_SYNC_SOURCES.map((src) => {
+            const active = healthSync.source === src.id;
+            return (
+              <button
+                key={src.id}
+                type="button"
+                aria-pressed={active}
+                data-testid={`health-source-${src.id}`}
+                onClick={() => onUpdateHealthSync({ source: src.id })}
+                className={`flex flex-col rounded-xl border p-3.5 text-start transition-colors ${
+                  active
+                    ? 'border-[#E53935] bg-[#1C1F27]'
+                    : 'border-white/8 bg-[#0D0E12]/60 hover:border-white/18'
+                }`}
+              >
+                <span className="text-[13px] font-semibold text-[#F3F4F6]">{src.title}</span>
+                <span className="mt-1 text-[11px] leading-snug text-[#9CA3AF]">{src.desc}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {healthSync.source !== 'none' && (
+          <div className="mt-4 flex flex-col gap-4 border-t border-white/8 pt-4">
+            {/* Metrics to Sync */}
+            <div>
+              <div className="text-[12px] font-medium text-[#9CA3AF]">Metrics to Sync</div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {HEALTH_METRICS.map((metric) => {
+                  const active = healthSync.metrics.includes(metric.id);
+                  return (
+                    <button
+                      key={metric.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`health-metric-${metric.id}`}
+                      onClick={() => toggleMetric(metric.id)}
+                      className={`min-h-[36px] rounded-xl border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+                        active
+                          ? 'border-[#E53935] bg-[#1C1F27] text-[#F3F4F6]'
+                          : 'border-white/8 bg-[#0D0E12]/60 text-[#9CA3AF] hover:text-[#F3F4F6]'
+                      }`}
+                    >
+                      {metric.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Daily Steps Goal */}
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-medium text-[#9CA3AF]">Daily Steps Goal</span>
+                <span className="font-mono-clock text-[12px] font-semibold text-[#F3F4F6]">
+                  {healthSync.dailyStepsGoal.toLocaleString('en-US')} steps / day
+                </span>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {STEPS_GOAL_PRESETS.map((goal) => {
+                  const active = !customStepsOpen && healthSync.dailyStepsGoal === goal;
+                  return (
+                    <button
+                      key={goal}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`steps-goal-${goal}`}
+                      onClick={() => {
+                        setCustomStepsOpen(false);
+                        setCustomStepsDraft(String(goal));
+                        onUpdateHealthSync({ dailyStepsGoal: goal });
+                      }}
+                      className={`font-mono-clock min-h-[38px] rounded-xl border px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
+                        active
+                          ? 'border-[#E53935] bg-[#1C1F27] text-[#F3F4F6]'
+                          : 'border-white/8 bg-[#0D0E12]/60 text-[#9CA3AF] hover:text-[#F3F4F6]'
+                      }`}
+                    >
+                      {goal.toLocaleString('en-US')}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  aria-pressed={customStepsOpen}
+                  data-testid="steps-goal-custom"
+                  onClick={() => setCustomStepsOpen(true)}
+                  className={`min-h-[38px] rounded-xl border px-3.5 py-1.5 text-[12px] font-medium transition-colors ${
+                    customStepsOpen
+                      ? 'border-[#E53935] bg-[#1C1F27] text-[#F3F4F6]'
+                      : 'border-white/8 bg-[#0D0E12]/60 text-[#9CA3AF] hover:text-[#F3F4F6]'
+                  }`}
+                >
+                  Custom
+                </button>
+                {customStepsOpen && (
+                  <input
+                    type="number"
+                    min={1000}
+                    max={50000}
+                    step={500}
+                    value={customStepsDraft}
+                    onChange={(e) => handleCustomStepsChange(e.target.value)}
+                    aria-label="Custom daily steps goal"
+                    data-testid="steps-goal-custom-input"
+                    className="font-mono-clock h-[38px] w-28 rounded-xl border border-[#E53935]/60 bg-[#0D0E12] px-3 text-[13px] font-semibold text-[#F3F4F6] outline-none"
+                  />
+                )}
+              </div>
+            </div>
+
+            {/* Sleep Recovery Alert Toggle */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={healthSync.autoSleepRecoveryAlert}
+              data-testid="sleep-recovery-toggle"
+              onClick={() =>
+                onUpdateHealthSync({ autoSleepRecoveryAlert: !healthSync.autoSleepRecoveryAlert })
+              }
+              className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/60 px-3.5 py-2.5 text-start"
+            >
+              <div className="flex items-center gap-2.5">
+                <Moon size={14} className="shrink-0 text-[#E53935]" aria-hidden="true" />
+                <div>
+                  <div className="text-[12px] font-medium text-[#F3F4F6]">
+                    Sleep Recovery Protection (&lt; 6.5h sleep)
+                  </div>
+                  <div className="text-[11px] text-[#9CA3AF]">
+                    Suggests shifting Night Redline 45 min earlier after short sleep
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                  healthSync.autoSleepRecoveryAlert ? 'bg-[#E53935]' : 'bg-white/15'
+                }`}
+              >
+                <span
+                  className="h-4 w-4 rounded-full bg-white"
+                  style={{ marginLeft: healthSync.autoSleepRecoveryAlert ? 'auto' : '0' }}
+                />
+              </span>
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );

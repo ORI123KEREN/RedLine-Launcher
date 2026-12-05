@@ -5,6 +5,7 @@ import type {
   AiConfigState,
   DistractingAppId,
   FocusSetupState,
+  HealthSyncSetupState,
   IdentitySetupState,
   NutritionSetupState,
   OnboardingState,
@@ -30,6 +31,7 @@ interface OnboardingExperienceProps {
   onToggleBlockedApp: (id: DistractingAppId, defaultLimit: number) => void;
   onUpdateNutrition: (patch: Partial<NutritionSetupState>) => void;
   onUpdateTraining: (patch: Partial<TrainingSetupState>) => void;
+  onUpdateHealthSync: (patch: Partial<HealthSyncSetupState>) => void;
   onUpdateWardrobe: (patch: Partial<WardrobeSetupState>) => void;
   onAddWardrobePhoto: (photo: UploadedWardrobePhoto) => void;
   onRemoveWardrobePhoto: (id: string) => void;
@@ -58,6 +60,7 @@ export function OnboardingExperience({
   onToggleBlockedApp,
   onUpdateNutrition,
   onUpdateTraining,
+  onUpdateHealthSync,
   onUpdateWardrobe,
   onAddWardrobePhoto,
   onRemoveWardrobePhoto,
@@ -202,9 +205,11 @@ export function OnboardingExperience({
         {resolvedStep === 'training' && (
           <Step4Training
             training={state.training}
+            healthSync={state.healthSync}
             stepIndex={stepNumber}
             totalSteps={totalSteps}
             onUpdate={onUpdateTraining}
+            onUpdateHealthSync={onUpdateHealthSync}
           />
         )}
 

@@ -132,6 +132,12 @@ export function buildRedlineExportProfile(state: OnboardingState): RedlineExport
       preferredTime: state.training.preferredTime,
       equipment: [...state.training.equipment],
     },
+    healthSync: {
+      source: state.healthSync.source,
+      metrics: [...state.healthSync.metrics],
+      dailyStepsGoal: state.healthSync.dailyStepsGoal,
+      autoSleepRecoveryAlert: state.healthSync.autoSleepRecoveryAlert,
+    },
     wardrobe: {
       enabled: state.modules.wardrobe,
       audienceFilter: state.wardrobe.audienceFilter,
@@ -328,6 +334,9 @@ export function buildLocalFallbackBlueprint(state: OnboardingState): RedlineDail
     trainingBullets: [
       `Level: ${state.training.fitnessLevel.charAt(0).toUpperCase() + state.training.fitnessLevel.slice(1)} · Gear: ${equipLabel}.`,
       `Auto-sync: Hitting ${state.training.dailyPushUpsGoal} push-ups or completing a session adds +250 kcal & +20g protein in Fuel.`,
+      state.healthSync.source === 'none'
+        ? 'Watch sync disabled — tracking push-ups & workouts locally on phone.'
+        : `Watch sync (${state.healthSync.source === 'health_connect' ? 'Google Health Connect' : 'Google Fit'}): ${state.healthSync.dailyStepsGoal.toLocaleString('en-US')} daily steps goal${state.healthSync.autoSleepRecoveryAlert ? ' · <6.5h sleep recovery guard' : ''}.`,
     ],
     outfitTitle: `${state.wardrobe.styleDirection.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} · ${PALETTE_LABELS[state.wardrobe.colorPalette]}`,
     outfitItems: pickedOutfit,
