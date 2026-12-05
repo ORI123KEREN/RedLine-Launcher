@@ -1,14 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Bell,
-  Download,
-  Flame,
-  Maximize2,
-  Minimize2,
-  Music,
-  Shield,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { Download, Maximize2, Minimize2 } from 'lucide-react';
 import { useRedlineStore } from './core/data/store';
 import {
   getWallpaperBackground,
@@ -48,6 +39,7 @@ import {
   type WatchPreviewScenarioId,
 } from './core/daily/healthSync';
 import { LauncherPhoneFrame } from './feature/launcher/LauncherPhoneFrame';
+import { CompanionQuickActions } from './feature/launcher/CompanionQuickActions';
 import { OnboardingExperience } from './feature/onboarding/OnboardingExperience';
 import { RedlineDailyHub } from './feature/hub/RedlineDailyHub';
 import { WorkbenchPanel } from './components/WorkbenchPanel';
@@ -1017,85 +1009,20 @@ export default function App() {
                 </div>
 
                 {/* Consumer Quick Interactive Triggers */}
-                <div className="flex flex-col gap-2.5 rounded-2xl border border-white/8 bg-[#15171E] p-4">
-                  <button
-                    type="button"
-                    data-testid="companion-toggle-focus"
-                    onClick={handleToggleFocusMode}
-                    className={`flex min-h-[46px] items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-start text-[13px] font-medium transition-colors ${
-                      settings.focusModeActive
-                        ? 'border-[#E53935] bg-[#1C1F27] text-[#F3F4F6]'
-                        : 'border-white/8 bg-[#0D0E12]/70 text-[#F3F4F6] hover:border-white/15'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Shield size={15} className="text-[#E53935]" aria-hidden="true" />
-                      <span>Focus Mode (Auto-Zen)</span>
-                    </span>
-                    <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
-                      {settings.focusModeActive ? 'ON' : 'OFF'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-testid="companion-open-hub"
-                    onClick={handleOpenRedlineHubInPhone}
-                    className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#F3F4F6] transition-colors hover:border-white/15"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Flame size={15} className="text-[#E53935]" aria-hidden="true" />
-                      <span>Open Redline Hub</span>
-                    </span>
-                    <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
-                      {scoreBreakdown.score}%
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-testid="companion-open-shade"
-                    onClick={() => {
-                      setActiveAppLaunch(null);
-                      setShadeOpen(true);
-                    }}
-                    className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#F3F4F6] transition-colors hover:border-white/15"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Bell size={15} className="text-[#9CA3AF]" aria-hidden="true" />
-                      <span>Open Shade (Tasks & Quiet Inbox)</span>
-                    </span>
-                    <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
-                      {daily.today.tasks.filter((t) => !t.done).length}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-testid="companion-toggle-media"
-                    onClick={handleToggleMediaVisible}
-                    className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#F3F4F6] transition-colors hover:border-white/15"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Music size={15} className="text-[#9CA3AF]" aria-hidden="true" />
-                      <span>
-                        {mediaVisible ? 'Hide Media Player (Stop)' : 'Show Auto Media Player'}
-                      </span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    data-testid="companion-open-settings"
-                    onClick={() => openSettings('overview', 'home')}
-                    className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#9CA3AF] transition-colors hover:text-[#F3F4F6]"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <SlidersHorizontal size={15} aria-hidden="true" />
-                      <span>Redline Settings (Basic / Pro)</span>
-                    </span>
-                  </button>
-                </div>
+                <CompanionQuickActions
+                  focusModeActive={settings.focusModeActive}
+                  dailyScore={scoreBreakdown.score}
+                  incompleteTasksCount={daily.today.tasks.filter((t) => !t.done).length}
+                  mediaVisible={mediaVisible}
+                  onToggleFocusMode={handleToggleFocusMode}
+                  onOpenRedlineHub={handleOpenRedlineHubInPhone}
+                  onOpenShade={() => {
+                    setActiveAppLaunch(null);
+                    setShadeOpen(true);
+                  }}
+                  onToggleMediaVisible={handleToggleMediaVisible}
+                  onOpenSettings={() => openSettings('overview', 'home')}
+                />
 
                 {/* Direct Android APK CTA */}
                 <a
