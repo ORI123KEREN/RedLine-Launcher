@@ -3,8 +3,11 @@ import type {
   FolderEntity,
   LauncherScreen,
   LauncherSettings,
+  MediaTrackPreview,
+  QuietInboxItem,
   ResolvedApp,
   SettingsSection,
+  ShadeTaskItem,
 } from '../../core/model/types';
 import type { RedlineStrings } from '../../core/i18n/strings';
 import type { ResolvedThemeTokens } from '../../core/designsystem/theme';
@@ -43,6 +46,20 @@ interface LauncherPhoneFrameProps {
   longPressOpen: boolean;
   shadeOpen: boolean;
   toastMsg: string | null;
+  // Stage 3 Interactive Preview Props
+  mediaVisible: boolean;
+  mediaPlaying: boolean;
+  currentTrack: MediaTrackPreview;
+  tasks: ShadeTaskItem[];
+  quietInbox: QuietInboxItem[];
+  onToggleMediaPlay: () => void;
+  onNextTrack: () => void;
+  onStopMedia: () => void;
+  onToggleMediaVisible: () => void;
+  onToggleFocusMode: () => void;
+  onToggleTaskDone: (taskId: string) => void;
+  onClearQuietInbox: () => void;
+  // Standard Launcher Callbacks
   onSetScreen: (screen: LauncherScreen) => void;
   onSetSettingsSection: (section: SettingsSection) => void;
   onSetSearchQuery: (q: string) => void;
@@ -95,6 +112,18 @@ export function LauncherPhoneFrame({
   longPressOpen,
   shadeOpen,
   toastMsg,
+  mediaVisible,
+  mediaPlaying,
+  currentTrack,
+  tasks,
+  quietInbox,
+  onToggleMediaPlay,
+  onNextTrack,
+  onStopMedia,
+  onToggleMediaVisible,
+  onToggleFocusMode,
+  onToggleTaskDone,
+  onClearQuietInbox,
   onSetScreen,
   onSetSettingsSection,
   onSetSearchQuery,
@@ -171,6 +200,13 @@ export function LauncherPhoneFrame({
                 favorites={displayFavorites}
                 leftShortcut={leftShortcut}
                 rightShortcut={rightShortcut}
+                mediaVisible={mediaVisible}
+                mediaPlaying={mediaPlaying}
+                currentTrack={currentTrack}
+                onToggleMediaPlay={onToggleMediaPlay}
+                onNextTrack={onNextTrack}
+                onStopMedia={onStopMedia}
+                onToggleFocusMode={onToggleFocusMode}
                 onOpenDrawer={() => onSetScreen('drawer')}
                 onOpenNotificationShade={() => onSetShadeOpen(true)}
                 onOpenLongPressMenu={() => onSetLongPressOpen(true)}
@@ -258,16 +294,25 @@ export function LauncherPhoneFrame({
         onOpenSettings={() => onOpenSettings('overview', 'home')}
       />
 
-      {/* Swipe-Down Notification Shade Overlay */}
+      {/* Swipe-Down Notification Shade Overlay (Stage 3: Auto-Zen Focus, Media Toggle, Daily Tasks, Smart Filter) */}
       <NotificationShade
         open={shadeOpen}
         now={now}
+        language={settings.language}
         batterySaverEnabled={settings.batterySaverEnabled}
+        focusModeActive={settings.focusModeActive}
+        mediaVisible={mediaVisible}
+        tasks={tasks}
+        quietInbox={quietInbox}
         tokens={tokens}
         strings={strings}
         onToggleBatterySaver={() =>
           onUpdateSettings({ batterySaverEnabled: !settings.batterySaverEnabled })
         }
+        onToggleFocusMode={onToggleFocusMode}
+        onToggleMediaVisible={onToggleMediaVisible}
+        onToggleTaskDone={onToggleTaskDone}
+        onClearQuietInbox={onClearQuietInbox}
         onClose={() => onSetShadeOpen(false)}
       />
 
@@ -292,7 +337,7 @@ export function LauncherPhoneFrame({
           role="status"
           aria-live="polite"
           data-testid="launcher-toast"
-          className="pointer-events-none absolute inset-x-6 top-12 z-50 flex justify-center"
+          className="pointer-events-none absolute inset-x-6 bottom-20 z-30 flex justify-center"
         >
           <div
             className="rounded-2xl px-4 py-2 text-center text-[13px] font-medium shadow-lg"

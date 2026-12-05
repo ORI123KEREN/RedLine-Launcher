@@ -102,8 +102,17 @@ export interface LauncherSettings {
   wallpaperId: WallpaperId;
   wallpaperDimAlpha: number; // 0.0 to 0.95, default 0.75
   showStatusBar: boolean;
-  showScreenTimeBar: boolean; // Hidden by default; 2dp 0% placeholder in Stage 1
+  showScreenTimeBar: boolean;
   zenMode: boolean;
+  focusModeActive: boolean; // Auto-Zen when Focus Mode is ON
+  dailyBudgetMinutes: number; // Applied from onboarding Focus budget
+  awarenessQuestion: string; // Applied from onboarding Focus prompt
+  activeModules: {
+    focus: boolean;
+    nutrition: boolean;
+    wardrobe: boolean;
+  };
+  profileAppliedFromSetup: boolean;
   isDefaultLauncher: boolean; // RoleManager.ROLE_HOME state
   contactsPermissionGranted: boolean; // READ_CONTACTS runtime permission state
   leftCornerShortcutKey: string | null; // appKey or null if hidden
@@ -111,6 +120,26 @@ export interface LauncherSettings {
   swipeUpAction: SwipeUpAction;
   swipeDownAction: SwipeDownAction;
   hapticFeedback: boolean;
+}
+
+export interface ShadeTaskItem {
+  id: string;
+  titleHe: string;
+  titleEn: string;
+  done: boolean;
+}
+
+export interface QuietInboxItem {
+  id: string;
+  appName: string;
+  previewHe: string;
+  previewEn: string;
+  timeAgo: string;
+}
+
+export interface MediaTrackPreview {
+  title: string;
+  artist: string;
 }
 
 export interface ResolvedApp extends InstalledApp {

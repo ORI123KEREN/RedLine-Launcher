@@ -1,16 +1,19 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
 import type { LanguageCode } from '../../core/model/types';
+import { getActiveOnboardingSteps } from '../../core/onboarding/onboardingStore';
 import type {
   AiConfigState,
   DistractingAppId,
   FocusSetupState,
   NutritionSetupState,
   OnboardingState,
-  OnboardingStep,
+  OnboardingStepId,
+  UploadedWardrobePhoto,
   WardrobeSetupState,
 } from '../../core/onboarding/types';
 import { LandingHero } from './LandingHero';
+import { Step0Modules } from './Step0Modules';
 import { Step1Focus } from './Step1Focus';
 import { Step2Fuel } from './Step2Fuel';
 import { Step3Wardrobe } from './Step3Wardrobe';
@@ -21,82 +24,109 @@ interface OnboardingExperienceProps {
   language: LanguageCode;
   state: OnboardingState;
   phonePreview: ReactNode;
-  onSetStep: (step: OnboardingStep) => void;
+  onSetStep: (step: OnboardingStepId) => void;
+  onToggleModule: (key: 'nutrition' | 'wardrobe') => void;
   onUpdateFocus: (patch: Partial<FocusSetupState>) => void;
   onToggleBlockedApp: (id: DistractingAppId, defaultLimit: number) => void;
   onUpdateNutrition: (patch: Partial<NutritionSetupState>) => void;
   onUpdateWardrobe: (patch: Partial<WardrobeSetupState>) => void;
+  onAddWardrobePhoto: (photo: UploadedWardrobePhoto) => void;
+  onRemoveWardrobePhoto: (id: string) => void;
   onUpdateAiConfig: (patch: Partial<AiConfigState>) => void;
   onResetOnboarding: () => void;
+  onApplyProfileToLauncher: () => void;
+  onApplyAndOpenLauncher: () => void;
   onOpenFullLauncher: () => void;
 }
 
-const STEP_META: { step: OnboardingStep; he: string; en: string }[] = [
-  { step: 1, he: 'פוקוס', en: 'Focus' },
-  { step: 2, he: 'תזונה', en: 'Fuel' },
-  { step: 3, he: 'ארון', en: 'Wardrobe' },
-  { step: 4, he: 'Redline AI', en: 'Redline AI' },
-  { step: 5, he: 'תכנית וסנכרון', en: 'Blueprint' },
-];
+const STEP_LABELS: Record<Exclude<OnboardingStepId, 'landing'>, { he: string; en: string }> = {
+  modules: { he: 'מודולים', en: 'Modules' },
+  focus: { he: 'פוקוס', en: 'Focus' },
+  fuel: { he: 'תזונה', en: 'Fuel' },
+  wardrobe: { he: 'ארון', en: 'Wardrobe' },
+  ai: { he: 'Redline AI', en: 'Redline AI' },
+  blueprint: { he: 'סיכום והורדה', en: 'Blueprint' },
+};
 
 export function OnboardingExperience({
   language,
   state,
   phonePreview,
   onSetStep,
+  onToggleModule,
   onUpdateFocus,
   onToggleBlockedApp,
   onUpdateNutrition,
   onUpdateWardrobe,
+  onAddWardrobePhoto,
+  onRemoveWardrobePhoto,
   onUpdateAiConfig,
   onResetOnboarding,
+  onApplyProfileToLauncher,
+  onApplyAndOpenLauncher,
   onOpenFullLauncher,
 }: OnboardingExperienceProps) {
   const isHe = language === 'he';
-  const step = state.step;
+  const activeSteps = getActiveOnboardingSteps(state.modules);
+  const currentStep = state.step;
 
   const NextIcon = isHe ? ArrowLeft : ArrowRight;
   const BackIcon = isHe ? ArrowRight : ArrowLeft;
 
-  const goToStep = (next: OnboardingStep) => {
+  const goToStep = (next: OnboardingStepId) => {
+    if (next === 'blueprint') {
+      onApplyProfileToLauncher();
+    }
     onSetStep(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (step === 0) {
+  if (currentStep === 'landing') {
     return (
       <LandingHero
         language={language}
-        hasStartedSetup={false}
-        onStartSetup={() => goToStep(1)}
+        onStartSetup={() => goToStep('modules')}
         onOpenFullLauncher={onOpenFullLauncher}
         phonePreview={phonePreview}
       />
     );
   }
 
-  const progressPercent = (step / 5) * 100;
+  // Ensure currentStep exists in activeSteps (if user toggled a module off)
+  const rawIdx = activeSteps.indexOf(currentStep);
+  const currentIdx = rawIdx >= 0 ? rawIdx : 0;
+  const resolvedStep = activeSteps[currentIdx];
+  const stepNumber = currentIdx + 1;
+  const totalSteps = activeSteps.length;
+  const progressPercent = (stepNumber / totalSteps) * 100;
+
+  const prevStep: OnboardingStepId =
+    currentIdx > 0 ? activeSteps[currentIdx - 1] : 'landing';
+  const nextStep: OnboardingStepId | null =
+    currentIdx < totalSteps - 1 ? activeSteps[currentIdx + 1] : null;
 
   return (
     <div className="w-full pb-16">
-      {/* Sticky Redline Progress Header (Steps 1–5) */}
+      {/* Sticky Dynamic Redline Progress Header */}
       <div className="sticky top-[57px] z-20 border-b border-white/8 bg-[#0D0E12]/95 backdrop-blur-md">
         <div className="h-[2px] w-full bg-white/8">
           <div
+            data-testid="onboarding-progress-bar"
             className="h-full bg-[#E53935] transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-5 py-3">
           <div className="flex items-center gap-1.5 overflow-x-auto sm:gap-2">
-            {STEP_META.map((item) => {
-              const isCurrent = item.step === step;
-              const isDone = item.step < step;
+            {activeSteps.map((stepId, idx) => {
+              const isCurrent = stepId === resolvedStep;
+              const isDone = idx < currentIdx;
+              const label = STEP_LABELS[stepId as Exclude<OnboardingStepId, 'landing'>];
               return (
                 <button
-                  key={item.step}
+                  key={stepId}
                   type="button"
-                  onClick={() => goToStep(item.step)}
+                  onClick={() => goToStep(stepId)}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
                     isCurrent
                       ? 'bg-[#1C1F27] text-[#F3F4F6]'
@@ -114,17 +144,21 @@ export function OnboardingExperience({
                           : 'bg-white/6 text-[#9CA3AF]'
                     }`}
                   >
-                    {item.step}
+                    {idx + 1}
                   </span>
-                  <span className="hidden sm:inline">{isHe ? item.he : item.en}</span>
+                  <span className="hidden sm:inline">{isHe ? label.he : label.en}</span>
                 </button>
               );
             })}
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
-            <span dir="ltr" className="font-mono-clock text-[12px] text-[#9CA3AF]">
-              {step} / 5
+            <span
+              dir="ltr"
+              data-testid="step-counter"
+              className="font-mono-clock text-[12px] text-[#9CA3AF]"
+            >
+              {stepNumber} / {totalSteps}
             </span>
             <button
               type="button"
@@ -141,44 +175,67 @@ export function OnboardingExperience({
 
       {/* Active Step Body */}
       <div className="mx-auto w-full max-w-4xl px-5 pt-7">
-        {step === 1 && (
+        {resolvedStep === 'modules' && (
+          <Step0Modules
+            language={language}
+            modules={state.modules}
+            stepIndex={stepNumber}
+            totalSteps={totalSteps}
+            onToggleModule={onToggleModule}
+          />
+        )}
+
+        {resolvedStep === 'focus' && (
           <Step1Focus
             language={language}
             focus={state.focus}
+            stepIndex={stepNumber}
+            totalSteps={totalSteps}
             onUpdate={onUpdateFocus}
             onToggleApp={onToggleBlockedApp}
           />
         )}
 
-        {step === 2 && (
+        {resolvedStep === 'fuel' && (
           <Step2Fuel
             language={language}
             nutrition={state.nutrition}
+            stepIndex={stepNumber}
+            totalSteps={totalSteps}
             onUpdate={onUpdateNutrition}
           />
         )}
 
-        {step === 3 && (
+        {resolvedStep === 'wardrobe' && (
           <Step3Wardrobe
             language={language}
             wardrobe={state.wardrobe}
+            stepIndex={stepNumber}
+            totalSteps={totalSteps}
             onUpdate={onUpdateWardrobe}
+            onAddPhoto={onAddWardrobePhoto}
+            onRemovePhoto={onRemoveWardrobePhoto}
           />
         )}
 
-        {step === 4 && (
+        {resolvedStep === 'ai' && (
           <Step4AiBrain
             language={language}
             aiConfig={state.aiConfig}
+            stepIndex={stepNumber}
+            totalSteps={totalSteps}
             onUpdate={onUpdateAiConfig}
           />
         )}
 
-        {step === 5 && (
+        {resolvedStep === 'blueprint' && (
           <Step5Blueprint
             language={language}
             state={state}
+            stepIndex={stepNumber}
+            totalSteps={totalSteps}
             onEditStep={goToStep}
+            onApplyAndTryLauncher={onApplyAndOpenLauncher}
           />
         )}
 
@@ -186,18 +243,20 @@ export function OnboardingExperience({
         <div className="mt-8 flex items-center justify-between gap-4 border-t border-white/8 pt-6">
           <button
             type="button"
-            onClick={() => goToStep((step - 1) as OnboardingStep)}
+            onClick={() => goToStep(prevStep)}
             data-testid="step-back-btn"
             className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-[#15171E] px-4 text-[14px] font-medium text-[#F3F4F6] transition-colors hover:border-white/20 hover:bg-[#1C1F27]"
           >
             <BackIcon size={15} aria-hidden="true" />
-            <span>{step === 1 ? (isHe ? 'דף הבית' : 'Overview') : isHe ? 'חזור' : 'Back'}</span>
+            <span>
+              {currentIdx === 0 ? (isHe ? 'דף הבית' : 'Overview') : isHe ? 'חזור' : 'Back'}
+            </span>
           </button>
 
-          {step < 4 && (
+          {nextStep && nextStep !== 'blueprint' && (
             <button
               type="button"
-              onClick={() => goToStep((step + 1) as OnboardingStep)}
+              onClick={() => goToStep(nextStep)}
               data-testid="step-next-btn"
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#E53935] px-6 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
             >
@@ -206,29 +265,29 @@ export function OnboardingExperience({
             </button>
           )}
 
-          {step === 4 && (
+          {nextStep === 'blueprint' && (
             <button
               type="button"
-              onClick={() => goToStep(5)}
+              onClick={() => goToStep('blueprint')}
               data-testid="generate-blueprint-btn"
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#E53935] px-6 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
             >
               <Sparkles size={15} aria-hidden="true" />
               <span>
                 {isHe
-                  ? 'צור תכנית יומית עם Redline AI'
-                  : 'Generate Daily Blueprint with Redline AI'}
+                  ? 'סיים והפעל את ה-Launcher שלי'
+                  : 'Build Blueprint & Apply to Launcher'}
               </span>
             </button>
           )}
 
-          {step === 5 && (
+          {resolvedStep === 'blueprint' && (
             <button
               type="button"
-              onClick={onOpenFullLauncher}
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-[#15171E] px-4 text-[13px] font-medium text-[#F3F4F6] hover:border-white/20 hover:bg-[#1C1F27]"
+              onClick={onApplyAndOpenLauncher}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#E53935] px-5 text-[13px] font-semibold text-white transition-opacity hover:opacity-95"
             >
-              <span>{isHe ? 'פתח תצוגת לאנצ׳ר מלאה' : 'Open Full Launcher View'}</span>
+              <span>{isHe ? 'נסה את ה-Launcher שלך עכשיו' : 'Try Your Launcher Now'}</span>
             </button>
           )}
         </div>

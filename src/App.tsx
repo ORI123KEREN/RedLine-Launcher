@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Globe, Maximize2, Minimize2 } from 'lucide-react';
+import {
+  Bell,
+  Download,
+  Globe,
+  Maximize2,
+  Minimize2,
+  Music,
+  Shield,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { useRedlineStore } from './core/data/store';
 import {
   getWallpaperBackground,
@@ -10,15 +19,70 @@ import {
   makeAppKey,
   type ContactItem,
   type LauncherScreen,
+  type MediaTrackPreview,
+  type QuietInboxItem,
   type ResolvedApp,
   type SettingsSection,
+  type ShadeTaskItem,
 } from './core/model/types';
 import { useOnboardingStore } from './core/onboarding/onboardingStore';
+import { APK_DOWNLOAD_URL, APP_VERSION_LABEL } from './core/onboarding/types';
 import { LauncherPhoneFrame } from './feature/launcher/LauncherPhoneFrame';
 import { OnboardingExperience } from './feature/onboarding/OnboardingExperience';
 import { WorkbenchPanel } from './components/WorkbenchPanel';
 
 type AppViewMode = 'onboarding' | 'launcher';
+
+const DEMO_TRACKS: MediaTrackPreview[] = [
+  { title: 'Deep Focus Session', artist: 'Redline Ambient · Spotify' },
+  { title: 'Night Drive (Minimal)', artist: 'Monochrome FM · Spotify' },
+  { title: 'Clean Tempo 118', artist: 'Instrumental Lab · Spotify' },
+];
+
+const INITIAL_SHADE_TASKS: ShadeTaskItem[] = [
+  {
+    id: 'task_1',
+    titleHe: 'לסיים 60 דק׳ עבודה עמוקה בלי טלפון',
+    titleEn: 'Complete 60m deep-work block phone-free',
+    done: false,
+  },
+  {
+    id: 'task_2',
+    titleHe: 'אימון כוח + מנת חלבון ושתייה',
+    titleEn: 'Strength workout + protein & hydration',
+    done: false,
+  },
+  {
+    id: 'task_3',
+    titleHe: 'הכנת לבוש ומסך נקי לפני 22:30',
+    titleEn: 'Prep tomorrow outfit & Night Redline at 22:30',
+    done: false,
+  },
+];
+
+const INITIAL_QUIET_INBOX: QuietInboxItem[] = [
+  {
+    id: 'q_1',
+    appName: 'Instagram',
+    previewHe: '3 התראות חדשות הושתקו אוטומטית',
+    previewEn: '3 new notifications silenced automatically',
+    timeAgo: '4m',
+  },
+  {
+    id: 'q_2',
+    appName: 'TikTok',
+    previewHe: 'עדכון יוצר הועבר לתיבה השקטה',
+    previewEn: 'Creator update routed to Quiet Inbox',
+    timeAgo: '18m',
+  },
+  {
+    id: 'q_3',
+    appName: 'News',
+    previewHe: '2 מבזקים מאוחדים',
+    previewEn: '2 grouped news alerts',
+    timeAgo: '32m',
+  },
+];
 
 export default function App() {
   const {
@@ -29,6 +93,7 @@ export default function App() {
     recentApps,
     contacts,
     updateSettings,
+    applyOnboardingProfile,
     recordAppLaunch,
     toggleFavorite,
     reorderFavorite,
@@ -46,6 +111,12 @@ export default function App() {
   const { settings, folders } = state;
   const strings = STRINGS[settings.language];
   const isHe = settings.language === 'he';
+
+  // Hide Dev Workbench completely for public visitors unless ?dev=1 is explicitly set
+  const isDevMode = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('dev') === '1';
+  }, []);
 
   const [viewMode, setViewMode] = useState<AppViewMode>(() => {
     if (typeof window !== 'undefined') {
@@ -77,6 +148,13 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [focusPhoneOnly, setFocusPhoneOnly] = useState(false);
 
+  // Stage 3 Preview State (Auto Media Player, Shade Daily Tasks, Quiet Inbox)
+  const [mediaVisible, setMediaVisible] = useState(true);
+  const [mediaPlaying, setMediaPlaying] = useState(true);
+  const [trackIndex, setTrackIndex] = useState(0);
+  const [shadeTasks, setShadeTasks] = useState<ShadeTaskItem[]>(INITIAL_SHADE_TASKS);
+  const [quietInbox, setQuietInbox] = useState<QuietInboxItem[]>(INITIAL_QUIET_INBOX);
+
   const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -84,7 +162,7 @@ export default function App() {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
       setToastMsg(null);
-    }, 2200);
+    }, 2400);
   }, []);
 
   // Live 1-second clock ticker (pauses when tab is hidden)
@@ -269,6 +347,55 @@ export default function App() {
     []
   );
 
+  const handleToggleFocusMode = useCallback(() => {
+    updateSettings({ focusModeActive: !settings.focusModeActive });
+  }, [settings.focusModeActive, updateSettings]);
+
+  const handleToggleMediaVisible = useCallback(() => {
+    setMediaVisible((prev) => {
+      const next = !prev;
+      if (next) setMediaPlaying(true);
+      return next;
+    });
+  }, []);
+
+  const handleStopMedia = useCallback(() => {
+    setMediaPlaying(false);
+    setMediaVisible(false);
+  }, []);
+
+  const handleToggleTaskDone = useCallback((taskId: string) => {
+    setShadeTasks((prev) =>
+      prev.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t))
+    );
+  }, []);
+
+  const handleClearQuietInbox = useCallback(() => {
+    setQuietInbox([]);
+  }, []);
+
+  const handleApplyOnboarding = useCallback(() => {
+    applyOnboardingProfile(onboarding.state);
+  }, [applyOnboardingProfile, onboarding.state]);
+
+  const handleApplyAndOpenLauncher = useCallback(() => {
+    applyOnboardingProfile(onboarding.state);
+    handleGoHome();
+    setViewMode('launcher');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(
+      settings.language === 'he'
+        ? `הפרופיל שלך הוחל אוטומטית (${onboarding.state.focus.dailyBudgetMinutes} דק׳)`
+        : `Personal profile applied (${onboarding.state.focus.dailyBudgetMinutes}m cap)`
+    );
+  }, [
+    applyOnboardingProfile,
+    onboarding.state,
+    handleGoHome,
+    showToast,
+    settings.language,
+  ]);
+
   const displayFavorites = useMemo(
     () =>
       favorites.map((app) =>
@@ -321,6 +448,18 @@ export default function App() {
       longPressOpen={longPressOpen}
       shadeOpen={shadeOpen}
       toastMsg={toastMsg}
+      mediaVisible={mediaVisible}
+      mediaPlaying={mediaPlaying}
+      currentTrack={DEMO_TRACKS[trackIndex]}
+      tasks={shadeTasks}
+      quietInbox={quietInbox}
+      onToggleMediaPlay={() => setMediaPlaying((v) => !v)}
+      onNextTrack={() => setTrackIndex((i) => (i + 1) % DEMO_TRACKS.length)}
+      onStopMedia={handleStopMedia}
+      onToggleMediaVisible={handleToggleMediaVisible}
+      onToggleFocusMode={handleToggleFocusMode}
+      onToggleTaskDone={handleToggleTaskDone}
+      onClearQuietInbox={handleClearQuietInbox}
       onSetScreen={setScreen}
       onSetSettingsSection={setSettingsSection}
       onSetSearchQuery={setSearchQuery}
@@ -370,7 +509,7 @@ export default function App() {
             type="button"
             onClick={() => {
               setViewMode('onboarding');
-              onboarding.setStep(0);
+              onboarding.setStep('landing');
             }}
             className="flex shrink-0 items-center gap-2 whitespace-nowrap text-start"
           >
@@ -437,93 +576,237 @@ export default function App() {
             state={onboarding.state}
             phonePreview={renderPhoneFrame(true)}
             onSetStep={onboarding.setStep}
+            onToggleModule={onboarding.toggleModule}
             onUpdateFocus={onboarding.updateFocus}
             onToggleBlockedApp={onboarding.toggleBlockedApp}
             onUpdateNutrition={onboarding.updateNutrition}
             onUpdateWardrobe={onboarding.updateWardrobe}
+            onAddWardrobePhoto={onboarding.addUploadedPhoto}
+            onRemoveWardrobePhoto={onboarding.removeUploadedPhoto}
             onUpdateAiConfig={onboarding.updateAiConfig}
             onResetOnboarding={onboarding.resetOnboarding}
+            onApplyProfileToLauncher={handleApplyOnboarding}
+            onApplyAndOpenLauncher={handleApplyAndOpenLauncher}
             onOpenFullLauncher={() => setViewMode('launcher')}
           />
         </main>
       ) : (
         <main className="relative flex flex-1 items-center justify-center px-0 py-0 lg:px-8 lg:py-6">
-          {/* Desktop Focus Toggle */}
-          <button
-            type="button"
-            onClick={() => setFocusPhoneOnly((v) => !v)}
-            className="fixed end-5 bottom-5 z-30 hidden min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-[12px] font-medium transition-colors lg:flex"
-            style={{
-              backgroundColor: tokens.surfaceBg,
-              border: `1px solid ${tokens.borderSubtle}`,
-              color: tokens.textSecondary,
-            }}
-          >
-            {focusPhoneOnly ? (
-              <>
-                <Minimize2 size={14} aria-hidden="true" />
-                <span>{strings.showInspector}</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 size={14} aria-hidden="true" />
-                <span>{strings.focusPhoneView}</span>
-              </>
-            )}
-          </button>
+          {/* Dev-only Focus Toggle (hidden for public visitors unless ?dev=1) */}
+          {isDevMode && (
+            <button
+              type="button"
+              onClick={() => setFocusPhoneOnly((v) => !v)}
+              className="fixed end-5 bottom-5 z-30 hidden min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-[12px] font-medium transition-colors lg:flex"
+              style={{
+                backgroundColor: tokens.surfaceBg,
+                border: `1px solid ${tokens.borderSubtle}`,
+                color: tokens.textSecondary,
+              }}
+            >
+              {focusPhoneOnly ? (
+                <>
+                  <Minimize2 size={14} aria-hidden="true" />
+                  <span>{strings.showInspector}</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 size={14} aria-hidden="true" />
+                  <span>{strings.focusPhoneView}</span>
+                </>
+              )}
+            </button>
+          )}
 
-          <div className="flex w-full items-center justify-center gap-12 lg:max-w-[1160px] lg:items-start">
+          <div className="flex w-full items-center justify-center gap-10 lg:max-w-[1160px] lg:items-start">
             <div className="w-full lg:sticky lg:top-[81px] lg:w-auto lg:shrink-0">
               {renderPhoneFrame(false)}
             </div>
 
-            {!focusPhoneOnly && (
-              <WorkbenchPanel
-                settings={settings}
-                tokens={tokens}
-                strings={strings}
-                favorites={favorites}
-                apps={resolvedApps}
-                folders={folders}
-                onUpdateSettings={updateSettings}
-                onQuickSearch={(q) => {
-                  setActiveAppLaunch(null);
-                  setShadeOpen(false);
-                  setLongPressOpen(false);
-                  setActionAppKey(null);
-                  setScreen('drawer');
-                  setSearchQuery(q);
-                }}
-                onTriggerSwipeUp={() => {
-                  setActiveAppLaunch(null);
-                  setShadeOpen(false);
-                  setLongPressOpen(false);
-                  if (settings.swipeUpAction !== 'none') {
+            {isDevMode ? (
+              !focusPhoneOnly && (
+                <WorkbenchPanel
+                  settings={settings}
+                  tokens={tokens}
+                  strings={strings}
+                  favorites={favorites}
+                  apps={resolvedApps}
+                  folders={folders}
+                  onUpdateSettings={updateSettings}
+                  onQuickSearch={(q) => {
+                    setActiveAppLaunch(null);
+                    setShadeOpen(false);
+                    setLongPressOpen(false);
+                    setActionAppKey(null);
                     setScreen('drawer');
-                  }
-                }}
-                onTriggerSwipeDown={() => {
-                  if (settings.swipeDownAction === 'notification_shade') {
-                    setShadeOpen(true);
-                  }
-                }}
-                onTriggerLongPress={() => {
-                  setActiveAppLaunch(null);
-                  setScreen('home');
-                  setLongPressOpen(true);
-                }}
-                onTriggerBack={handleSystemBack}
-                onResetAll={() => {
-                  resetAllData();
-                  setActiveAppLaunch(null);
-                  setReadNotificationKeys({});
-                  setScreen('home');
-                  setSearchQuery('');
-                  setShadeOpen(false);
-                  setLongPressOpen(false);
-                  setActionAppKey(null);
-                }}
-              />
+                    setSearchQuery(q);
+                  }}
+                  onTriggerSwipeUp={() => {
+                    setActiveAppLaunch(null);
+                    setShadeOpen(false);
+                    setLongPressOpen(false);
+                    if (settings.swipeUpAction !== 'none') {
+                      setScreen('drawer');
+                    }
+                  }}
+                  onTriggerSwipeDown={() => {
+                    if (settings.swipeDownAction === 'notification_shade') {
+                      setShadeOpen(true);
+                    }
+                  }}
+                  onTriggerLongPress={() => {
+                    setActiveAppLaunch(null);
+                    setScreen('home');
+                    setLongPressOpen(true);
+                  }}
+                  onTriggerBack={handleSystemBack}
+                  onResetAll={() => {
+                    resetAllData();
+                    setActiveAppLaunch(null);
+                    setReadNotificationKeys({});
+                    setShadeTasks(INITIAL_SHADE_TASKS);
+                    setQuietInbox(INITIAL_QUIET_INBOX);
+                    setMediaVisible(true);
+                    setMediaPlaying(true);
+                    setScreen('home');
+                    setSearchQuery('');
+                    setShadeOpen(false);
+                    setLongPressOpen(false);
+                    setActionAppKey(null);
+                  }}
+                />
+              )
+            ) : (
+              /* Clean Public Consumer Showcase Companion (Desktop only, zero developer clutter) */
+              <aside
+                data-testid="public-launcher-companion"
+                className="hidden w-full max-w-[380px] flex-col gap-5 pt-2 lg:flex"
+              >
+                <div>
+                  <div className="text-[11px] font-semibold tracking-wider text-[#E53935]">
+                    {isHe ? 'REDLINE 2.0 · תצוגה אינטראקטיבית' : 'REDLINE 2.0 · LIVE PREVIEW'}
+                  </div>
+                  <h2 className="mt-1.5 text-[24px] font-bold tracking-tight text-[#F3F4F6]">
+                    {settings.profileAppliedFromSetup
+                      ? isHe
+                        ? 'ה-Launcher האישי שלך פעיל'
+                        : 'Your Configured Launcher Is Live'
+                      : isHe
+                        ? 'התנסה ב-Redline 2.0'
+                        : 'Try Redline 2.0 Live'}
+                  </h2>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#9CA3AF]">
+                    {isHe
+                      ? `תקציב יומי פעיל: ${settings.dailyBudgetMinutes} דק׳. בדוק את מצב Auto-Zen, נגן המדיה האוטומטי, וילון המשימות והתיבה השקטה.`
+                      : `Active daily budget: ${settings.dailyBudgetMinutes} min. Test Auto-Zen Focus Mode, automatic media controls, shade tasks, and Quiet Inbox.`}
+                  </p>
+                </div>
+
+                {/* Consumer Quick Interactive Triggers */}
+                <div className="flex flex-col gap-2.5 rounded-2xl border border-white/8 bg-[#15171E] p-4">
+                  <button
+                    type="button"
+                    data-testid="companion-toggle-focus"
+                    onClick={handleToggleFocusMode}
+                    className={`flex min-h-[46px] items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-start text-[13px] font-medium transition-colors ${
+                      settings.focusModeActive
+                        ? 'border-[#E53935] bg-[#1C1F27] text-[#F3F4F6]'
+                        : 'border-white/8 bg-[#0D0E12]/70 text-[#F3F4F6] hover:border-white/15'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Shield size={15} className="text-[#E53935]" aria-hidden="true" />
+                      <span>{isHe ? 'מצב פוקוס (Auto-Zen)' : 'Focus Mode (Auto-Zen)'}</span>
+                    </span>
+                    <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
+                      {settings.focusModeActive
+                        ? isHe
+                          ? 'פעיל'
+                          : 'ON'
+                        : isHe
+                          ? 'כבוי'
+                          : 'OFF'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="companion-open-shade"
+                    onClick={() => {
+                      setActiveAppLaunch(null);
+                      setShadeOpen(true);
+                    }}
+                    className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#F3F4F6] transition-colors hover:border-white/15"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Bell size={15} className="text-[#9CA3AF]" aria-hidden="true" />
+                      <span>
+                        {isHe
+                          ? 'פתח וילון משימות ותיבה שקטה'
+                          : 'Open Shade (Tasks & Quiet Inbox)'}
+                      </span>
+                    </span>
+                    <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
+                      {shadeTasks.filter((t) => !t.done).length}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="companion-toggle-media"
+                    onClick={handleToggleMediaVisible}
+                    className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#F3F4F6] transition-colors hover:border-white/15"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Music size={15} className="text-[#9CA3AF]" aria-hidden="true" />
+                      <span>
+                        {mediaVisible
+                          ? isHe
+                            ? 'הסתר נגן מדיה (עצירה)'
+                            : 'Hide Media Player (Stop)'
+                          : isHe
+                            ? 'הצג נגן מדיה אוטומטי'
+                            : 'Show Auto Media Player'}
+                      </span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode('onboarding');
+                      onboarding.setStep('modules');
+                    }}
+                    className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#9CA3AF] transition-colors hover:text-[#F3F4F6]"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <SlidersHorizontal size={15} aria-hidden="true" />
+                      <span>{isHe ? 'ערוך הגדרות התאמה אישית' : 'Edit Personal Setup'}</span>
+                    </span>
+                  </button>
+                </div>
+
+                {/* Direct Android APK CTA */}
+                <a
+                  href={APK_DOWNLOAD_URL}
+                  download="redline-2.0-stage1.apk"
+                  className="inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-[#E53935] px-5 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
+                >
+                  <Download size={16} aria-hidden="true" />
+                  <span>
+                    {isHe ? (
+                      <>
+                        הורד ל-
+                        <span dir="ltr" className="inline-block">
+                          Android 12+ ({APP_VERSION_LABEL})
+                        </span>
+                      </>
+                    ) : (
+                      `Download for Android 12+ (${APP_VERSION_LABEL})`
+                    )}
+                  </span>
+                </a>
+              </aside>
             )}
           </div>
         </main>

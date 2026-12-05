@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Pause, Play, Search, Shield, SkipForward, Square } from 'lucide-react';
 import type { ResolvedThemeTokens } from '../../core/designsystem/theme';
 import type { RedlineStrings } from '../../core/i18n/strings';
-import type { LauncherSettings, ResolvedApp } from '../../core/model/types';
+import type {
+  LauncherSettings,
+  MediaTrackPreview,
+  ResolvedApp,
+} from '../../core/model/types';
 import { AppIcon } from '../../components/AppIcon';
 import { StatusBar } from '../../components/StatusBar';
 
@@ -14,6 +18,13 @@ interface HomeScreenProps {
   favorites: ResolvedApp[];
   leftShortcut: ResolvedApp | null;
   rightShortcut: ResolvedApp | null;
+  mediaVisible: boolean;
+  mediaPlaying: boolean;
+  currentTrack: MediaTrackPreview;
+  onToggleMediaPlay: () => void;
+  onNextTrack: () => void;
+  onStopMedia: () => void;
+  onToggleFocusMode: () => void;
   onOpenDrawer: () => void;
   onOpenNotificationShade: () => void;
   onOpenLongPressMenu: () => void;
@@ -31,6 +42,13 @@ export function HomeScreen({
   favorites,
   leftShortcut,
   rightShortcut,
+  mediaVisible,
+  mediaPlaying,
+  currentTrack,
+  onToggleMediaPlay,
+  onNextTrack,
+  onStopMedia,
+  onToggleFocusMode,
   onOpenDrawer,
   onOpenNotificationShade,
   onOpenLongPressMenu,
@@ -120,22 +138,28 @@ export function HomeScreen({
     onOpenLongPressMenu();
   };
 
+  const isHe = settings.language === 'he';
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
   const ss = String(now.getSeconds()).padStart(2, '0');
 
-  const formattedDate = new Intl.DateTimeFormat(
-    settings.language === 'he' ? 'he-IL' : 'en-US',
-    {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    }
-  ).format(now);
+  const formattedDate = new Intl.DateTimeFormat(isHe ? 'he-IL' : 'en-US', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(now);
+
+  // Auto-Zen activates automatically while Focus Mode is ON
+  const effectiveZenMode = settings.zenMode || settings.focusModeActive;
+  // Quiet progress width relative to dailyBudgetMinutes (simulated ~52 min elapsed)
+  const budgetPct = Math.min(96, Math.max(12, Math.round((52 / Math.max(60, settings.dailyBudgetMinutes)) * 100)));
+  const nearRedline = budgetPct >= 80;
 
   return (
     <div
       data-testid="home-screen"
+      data-zen={effectiveZenMode ? 'true' : 'false'}
+      data-focus-mode={settings.focusModeActive ? 'true' : 'false'}
       className="relative flex h-full w-full flex-col justify-between select-none touch-pan-x"
       onPointerDown={handleSurfacePointerDown}
       onPointerMove={handleSurfacePointerMove}
@@ -151,7 +175,7 @@ export function HomeScreen({
         transition: swipeDeltaY === 0 ? 'transform 160ms cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
       }}
     >
-      {/* Top Section: Optional Status Bar + Live Monospace Clock + Locale Date + Optional 2dp Screen-Time Bar */}
+      {/* Top Section: Optional Status Bar + Polished Monospace Clock (+16px top padding) + Date + Silent 2dp Screen-Time Bar */}
       <div className="flex flex-col">
         {settings.showStatusBar ? (
           <StatusBar
@@ -169,32 +193,31 @@ export function HomeScreen({
           <div className="h-4" aria-hidden="true" />
         )}
 
-        <div className="flex flex-col items-start px-6 pt-13">
+        <div className="flex flex-col items-start px-6 pt-16">
           <button
             type="button"
             onClick={onClockTap}
             aria-label={`${hh}:${mm}:${ss}`}
-            className="group text-start rounded-xl px-1 -mx-1 py-0.5 transition-opacity hover:opacity-85 active:opacity-70 focus-visible:outline-2"
+            className="group -mx-1 rounded-xl px-1 py-0.5 text-start transition-opacity hover:opacity-85 active:opacity-70 focus-visible:outline-2"
             style={{ outlineColor: tokens.accentColor }}
           >
             <div
               data-testid="home-clock"
               dir="ltr"
-              className="font-mono-clock flex items-baseline text-[44px] leading-none font-medium tracking-[-0.03em]"
+              className="font-mono-clock flex items-baseline text-[46px] leading-none font-medium tracking-[-0.03em] tabular-nums"
               style={{
                 color: tokens.textPrimary,
                 fontFeatureSettings: '"tnum" 1',
               }}
             >
               <span>{hh}</span>
-              <span className="px-0.5 font-normal opacity-45">:</span>
+              <span className="px-0.5 text-[38px] font-normal opacity-40">:</span>
               <span>{mm}</span>
               <span
-                className="ms-1.5 inline-flex items-baseline text-[26px] font-normal tracking-normal"
+                className="ms-2 text-[22px] font-normal tracking-normal tabular-nums"
                 style={{ color: tokens.textSecondary }}
               >
-                <span className="me-0.5 opacity-60">:</span>
-                <span>{ss}</span>
+                {ss}
               </span>
             </div>
           </button>
@@ -202,13 +225,13 @@ export function HomeScreen({
           <button
             type="button"
             onClick={onDateTap}
-            className="mt-2.5 rounded-lg px-1 -mx-1 py-0.5 text-[15px] font-normal tracking-tight transition-opacity hover:opacity-80 focus-visible:outline-2"
+            className="-mx-1 mt-2.5 rounded-lg px-1 py-0.5 text-[14px] font-normal tracking-tight transition-opacity hover:opacity-80 focus-visible:outline-2"
             style={{ color: tokens.textSecondary, outlineColor: tokens.accentColor }}
           >
             {formattedDate}
           </button>
 
-          {/* Thin 2dp Screen-Time Bar: silent visual anchor (quiet gray under 80%, accent near limit, zero text/numbers) */}
+          {/* Silent 2dp Screen-Time Bar: quiet gray under 80%, crimson near threshold, zero clutter */}
           {settings.showScreenTimeBar && (
             <div
               className="mt-4 w-[184px]"
@@ -226,10 +249,12 @@ export function HomeScreen({
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{
-                    width: '32%',
-                    backgroundColor: tokens.isDark
-                      ? 'rgba(243,244,246,0.34)'
-                      : 'rgba(17,19,24,0.30)',
+                    width: `${budgetPct}%`,
+                    backgroundColor: nearRedline
+                      ? tokens.accentColor
+                      : tokens.isDark
+                        ? 'rgba(243,244,246,0.34)'
+                        : 'rgba(17,19,24,0.30)',
                   }}
                 />
               </div>
@@ -238,18 +263,108 @@ export function HomeScreen({
         </div>
       </div>
 
-      {/* Middle Section: Intentional Negative Space (Reserved for Stage 3 Widget/Media) */}
+      {/* Middle Section: Intentional Negative Space + Stage 3 Minimal Automatic Media Player / Auto-Zen Status */}
       <div
-        className="flex-1 min-h-[72px] flex items-center justify-center"
+        className="flex min-h-[72px] flex-1 flex-col items-stretch justify-center gap-3 px-5"
         data-testid="home-breathing-space"
-      />
+      >
+        {settings.focusModeActive && (
+          <div
+            data-testid="auto-zen-focus-banner"
+            className="flex items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5"
+            style={{
+              backgroundColor: tokens.isDark ? '#14161D' : tokens.surfaceBg,
+              border: `1px solid ${tokens.accentColor}40`,
+              color: tokens.textPrimary,
+            }}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Shield size={15} style={{ color: tokens.accentColor }} className="shrink-0" aria-hidden="true" />
+              <div className="min-w-0">
+                <div className="truncate text-[12px] font-semibold">
+                  {isHe ? 'מצב פוקוס פעיל · Auto-Zen' : 'Focus Mode Active · Auto-Zen'}
+                </div>
+                <div className="truncate text-[11px]" style={{ color: tokens.textSecondary }}>
+                  {isHe ? 'המועדפים מוסתרים עד סיום הפוקוס' : 'Favorites hidden until Focus ends'}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onToggleFocusMode}
+              className="shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium"
+              style={{
+                backgroundColor: tokens.surfaceElevated,
+                color: tokens.textPrimary,
+              }}
+            >
+              {isHe ? 'סיים' : 'End'}
+            </button>
+          </div>
+        )}
 
-      {/* Bottom Section (Thumb Zone): Clean Favorites Grid (hidden in Zen Mode) + Unified Pill Search & Corner Shortcuts Row */}
+        {/* Stage 3 Minimal Automatic Media Player: shows cleanly when active, hides completely when stopped */}
+        {mediaVisible && (
+          <div
+            data-testid="home-media-player"
+            className="flex items-center justify-between gap-3 rounded-[14px] px-3.5 py-3 transition-opacity"
+            style={{
+              backgroundColor: tokens.isDark ? '#14161D' : tokens.surfaceBg,
+              border: tokens.isDark
+                ? '1px solid rgba(255,255,255,0.06)'
+                : '1px solid rgba(17,19,24,0.08)',
+              color: tokens.textPrimary,
+            }}
+          >
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[13px] font-medium">{currentTrack.title}</div>
+              <div className="truncate text-[11px]" style={{ color: tokens.textSecondary }}>
+                {currentTrack.artist}
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={onToggleMediaPlay}
+                data-testid="media-play-pause-btn"
+                aria-label={mediaPlaying ? (isHe ? 'השהה' : 'Pause') : isHe ? 'נגן' : 'Play'}
+                className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+                style={{ color: tokens.textPrimary }}
+              >
+                {mediaPlaying ? <Pause size={15} /> : <Play size={15} />}
+              </button>
+              <button
+                type="button"
+                onClick={onNextTrack}
+                data-testid="media-next-btn"
+                aria-label={isHe ? 'רצועה הבאה' : 'Next track'}
+                className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+                style={{ color: tokens.textSecondary }}
+              >
+                <SkipForward size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={onStopMedia}
+                data-testid="media-stop-btn"
+                aria-label={isHe ? 'עצור והסתר נגן' : 'Stop and hide player'}
+                className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/10"
+                style={{ color: tokens.textSecondary }}
+              >
+                <Square size={12} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Section (Thumb Zone): Clean Unboxed Favorites Grid (auto-hidden in Zen/Focus) + Unified Single-Row Bottom Dock */}
       <div className="flex flex-col px-5 pb-6">
-        {!settings.zenMode && favorites.length > 0 && (
+        {!effectiveZenMode && favorites.length > 0 && (
           <div
             data-testid="favorites-grid"
-            className="mb-5 grid grid-cols-2 gap-x-3 gap-y-2"
+            className="mb-4 grid grid-cols-2 gap-x-2.5 gap-y-2"
           >
             {favorites.map((app) => (
               <button
@@ -280,17 +395,18 @@ export function HomeScreen({
                     appLongPressTimerRef.current = null;
                   }
                 }}
-                className="group flex min-h-[46px] items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-start transition-colors active:scale-[0.98]"
+                className="group flex min-h-[46px] items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5 text-start transition-colors active:scale-[0.98]"
                 style={{
                   backgroundColor: tokens.isDark
-                    ? 'rgba(255,255,255,0.025)'
-                    : 'rgba(17,19,24,0.025)',
+                    ? '#14161D'
+                    : 'rgba(17,19,24,0.03)',
                   border: tokens.isDark
-                    ? '0.5px solid rgba(255,255,255,0.06)'
-                    : '0.5px solid rgba(17,19,24,0.07)',
+                    ? '1px solid rgba(255,255,255,0.06)'
+                    : '1px solid rgba(17,19,24,0.07)',
                   color: tokens.textPrimary,
                 }}
               >
+                {/* Unboxed monochrome icon directly on card */}
                 <span className="flex min-w-0 items-center gap-3">
                   <span
                     className="flex shrink-0 items-center justify-center opacity-85"
@@ -307,15 +423,12 @@ export function HomeScreen({
                   </span>
                 </span>
 
-                {/* 6dp Redline Accent Notification Dot with subtle 2dp 20% halo */}
+                {/* Crimson Notification Dot with subtle ring-2 halo */}
                 <span className="flex h-3 w-3 shrink-0 items-center justify-center">
                   {app.hasNotificationDot && !app.config.isMutedNotification && (
                     <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{
-                        backgroundColor: tokens.accentColor,
-                        boxShadow: `0 0 0 2.5px ${tokens.accentColor}33`,
-                      }}
+                      className="h-1.5 w-1.5 rounded-full ring-2 ring-[#E53935]/20"
+                      style={{ backgroundColor: tokens.accentColor }}
                       aria-hidden="true"
                     />
                   )}
@@ -325,8 +438,8 @@ export function HomeScreen({
           </div>
         )}
 
-        {/* Unified Bottom Dock Row: (Corner Shortcut)  [ Pill Search... ]  (Corner Shortcut) */}
-        <div className="flex items-center gap-2.5">
+        {/* Unified Single-Row Bottom Dock: (Phone Circle)  [ Pill Search... ]  (Camera Circle) */}
+        <div className="flex items-center gap-2.5" data-testid="unified-bottom-dock">
           {leftShortcut && (
             <button
               type="button"
@@ -335,10 +448,10 @@ export function HomeScreen({
               title={leftShortcut.displayLabel}
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95"
               style={{
-                backgroundColor: tokens.surfaceBg,
+                backgroundColor: tokens.isDark ? '#14161D' : tokens.surfaceBg,
                 border: tokens.isDark
-                  ? '0.5px solid rgba(255,255,255,0.08)'
-                  : '0.5px solid rgba(17,19,24,0.09)',
+                  ? '1px solid rgba(255,255,255,0.06)'
+                  : '1px solid rgba(17,19,24,0.09)',
                 color: tokens.textPrimary,
               }}
             >
@@ -352,10 +465,10 @@ export function HomeScreen({
             data-testid="home-search-bar"
             className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 text-start transition-colors active:scale-[0.99]"
             style={{
-              backgroundColor: tokens.surfaceBg,
+              backgroundColor: tokens.isDark ? '#14161D' : tokens.surfaceBg,
               border: tokens.isDark
-                ? '0.5px solid rgba(255,255,255,0.08)'
-                : '0.5px solid rgba(17,19,24,0.09)',
+                ? '1px solid rgba(255,255,255,0.06)'
+                : '1px solid rgba(17,19,24,0.09)',
               color: tokens.textSecondary,
             }}
           >
@@ -371,10 +484,10 @@ export function HomeScreen({
               title={rightShortcut.displayLabel}
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95"
               style={{
-                backgroundColor: tokens.surfaceBg,
+                backgroundColor: tokens.isDark ? '#14161D' : tokens.surfaceBg,
                 border: tokens.isDark
-                  ? '0.5px solid rgba(255,255,255,0.08)'
-                  : '0.5px solid rgba(17,19,24,0.09)',
+                  ? '1px solid rgba(255,255,255,0.06)'
+                  : '1px solid rgba(17,19,24,0.09)',
                 color: tokens.textPrimary,
               }}
             >

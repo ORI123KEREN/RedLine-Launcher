@@ -8,6 +8,8 @@ import {
 interface Step1FocusProps {
   language: LanguageCode;
   focus: FocusSetupState;
+  stepIndex?: number;
+  totalSteps?: number;
   onUpdate: (patch: Partial<FocusSetupState>) => void;
   onToggleApp: (id: DistractingAppId, defaultLimit: number) => void;
 }
@@ -15,6 +17,8 @@ interface Step1FocusProps {
 export function Step1Focus({
   language,
   focus,
+  stepIndex = 2,
+  totalSteps = 6,
   onUpdate,
   onToggleApp,
 }: Step1FocusProps) {
@@ -46,7 +50,9 @@ export function Step1Focus({
     <div className="flex flex-col gap-6" data-testid="step-1-focus">
       <div>
         <div className="text-[12px] font-medium text-[#9CA3AF]">
-          {isHe ? 'שלב 1 מתוך 5 · משמעת דיגיטלית' : 'Step 1 of 5 · Digital Discipline'}
+          {isHe
+            ? `שלב ${stepIndex} מתוך ${totalSteps} · משמעת דיגיטלית`
+            : `Step ${stepIndex} of ${totalSteps} · Digital Discipline`}
         </div>
         <h2 className="mt-1 text-[26px] font-bold tracking-tight text-[#F3F4F6]">
           {isHe ? 'זמן מסך וגבולות Redline' : 'Focus & Redline Discipline'}

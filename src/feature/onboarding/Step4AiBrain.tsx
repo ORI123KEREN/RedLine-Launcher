@@ -4,10 +4,18 @@ import type { AiConfigState, AiTone } from '../../core/onboarding/types';
 interface Step4AiBrainProps {
   language: LanguageCode;
   aiConfig: AiConfigState;
+  stepIndex?: number;
+  totalSteps?: number;
   onUpdate: (patch: Partial<AiConfigState>) => void;
 }
 
-export function Step4AiBrain({ language, aiConfig, onUpdate }: Step4AiBrainProps) {
+export function Step4AiBrain({
+  language,
+  aiConfig,
+  stepIndex = 5,
+  totalSteps = 6,
+  onUpdate,
+}: Step4AiBrainProps) {
   const isHe = language === 'he';
 
   const tones: { id: AiTone; titleHe: string; titleEn: string; descHe: string; descEn: string; sampleHe: string; sampleEn: string }[] = [
@@ -65,7 +73,9 @@ export function Step4AiBrain({ language, aiConfig, onUpdate }: Step4AiBrainProps
     <div className="flex flex-col gap-6" data-testid="step-4-ai-brain">
       <div>
         <div className="text-[12px] font-medium text-[#9CA3AF]">
-          {isHe ? 'שלב 4 מתוך 5 · המוח המאוחד' : 'Step 4 of 5 · Unified AI Brain'}
+          {isHe
+            ? `שלב ${stepIndex} מתוך ${totalSteps} · המוח המאוחד`
+            : `Step ${stepIndex} of ${totalSteps} · Unified AI Brain`}
         </div>
         <h2 className="mt-1 text-[26px] font-bold tracking-tight text-[#F3F4F6]">
           {isHe ? 'ה-AI שמנהל את הכל' : 'Unified AI Brain Configuration'}

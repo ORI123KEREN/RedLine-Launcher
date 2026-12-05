@@ -2,17 +2,32 @@ import { useCallback, useEffect, useState } from 'react';
 import type {
   AiConfigState,
   DistractingAppId,
+  EnabledModulesState,
   FocusSetupState,
   NutritionSetupState,
   OnboardingState,
-  OnboardingStep,
+  OnboardingStepId,
+  UploadedWardrobePhoto,
   WardrobeSetupState,
 } from './types';
 
-const ONBOARDING_STORAGE_KEY = 'redline_os_onboarding_state_v1';
+const ONBOARDING_STORAGE_KEY = 'redline_os_onboarding_state_v2';
+
+export function getActiveOnboardingSteps(modules: EnabledModulesState): OnboardingStepId[] {
+  const steps: OnboardingStepId[] = ['modules', 'focus'];
+  if (modules.nutrition) steps.push('fuel');
+  if (modules.wardrobe) steps.push('wardrobe');
+  steps.push('ai', 'blueprint');
+  return steps;
+}
 
 export const INITIAL_ONBOARDING_STATE: OnboardingState = {
-  step: 0,
+  step: 'landing',
+  modules: {
+    focus: true,
+    nutrition: true,
+    wardrobe: true,
+  },
   focus: {
     dailyBudgetMinutes: 150,
     blockedApps: ['instagram', 'tiktok', 'youtube'],
@@ -32,6 +47,9 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
     awarenessQuestion: 'האם זה באמת מקדם אותי עכשיו?',
   },
   nutrition: {
+    mode: 'exact',
+    simpleFocus: 'protein_focus',
+    manualCaloriesKcal: 2100,
     goal: 'cut',
     gender: 'male',
     age: 26,
@@ -42,6 +60,7 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
     mealsPerDay: 3,
   },
   wardrobe: {
+    audienceFilter: 'unisex',
     styleDirection: 'minimal_dark',
     ownedItemIds: [
       'top_black_oversized',
@@ -55,6 +74,7 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
       'out_black_bomber',
     ],
     customItems: [],
+    uploadedPhotos: [],
     city: 'תל אביב',
     weatherAwareEnabled: true,
   },
@@ -66,19 +86,42 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
   },
 };
 
+const VALID_STEPS: OnboardingStepId[] = [
+  'landing',
+  'modules',
+  'focus',
+  'fuel',
+  'wardrobe',
+  'ai',
+  'blueprint',
+];
+
 function loadOnboardingState(): OnboardingState {
   try {
     const raw = window.localStorage.getItem(ONBOARDING_STORAGE_KEY);
     if (!raw) return INITIAL_ONBOARDING_STATE;
     const parsed = JSON.parse(raw) as Partial<OnboardingState>;
+    const validStep =
+      typeof parsed.step === 'string' && VALID_STEPS.includes(parsed.step as OnboardingStepId)
+        ? (parsed.step as OnboardingStepId)
+        : 'landing';
+
     return {
-      step:
-        typeof parsed.step === 'number' && parsed.step >= 0 && parsed.step <= 5
-          ? (parsed.step as OnboardingStep)
-          : 0,
+      step: validStep,
+      modules: {
+        focus: true,
+        nutrition: parsed.modules?.nutrition ?? INITIAL_ONBOARDING_STATE.modules.nutrition,
+        wardrobe: parsed.modules?.wardrobe ?? INITIAL_ONBOARDING_STATE.modules.wardrobe,
+      },
       focus: { ...INITIAL_ONBOARDING_STATE.focus, ...(parsed.focus ?? {}) },
       nutrition: { ...INITIAL_ONBOARDING_STATE.nutrition, ...(parsed.nutrition ?? {}) },
-      wardrobe: { ...INITIAL_ONBOARDING_STATE.wardrobe, ...(parsed.wardrobe ?? {}) },
+      wardrobe: {
+        ...INITIAL_ONBOARDING_STATE.wardrobe,
+        ...(parsed.wardrobe ?? {}),
+        uploadedPhotos: Array.isArray(parsed.wardrobe?.uploadedPhotos)
+          ? parsed.wardrobe.uploadedPhotos
+          : [],
+      },
       aiConfig: { ...INITIAL_ONBOARDING_STATE.aiConfig, ...(parsed.aiConfig ?? {}) },
     };
   } catch {
@@ -91,14 +134,26 @@ export function useOnboardingStore() {
 
   useEffect(() => {
     try {
+      // Avoid storing very large base64 images beyond quota by keeping uploadedPhotos light
       window.localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // Ignore storage errors
+      // Ignore storage quota errors
     }
   }, [state]);
 
-  const setStep = useCallback((step: OnboardingStep) => {
+  const setStep = useCallback((step: OnboardingStepId) => {
     setState((prev) => ({ ...prev, step }));
+  }, []);
+
+  const toggleModule = useCallback((moduleKey: 'nutrition' | 'wardrobe') => {
+    setState((prev) => ({
+      ...prev,
+      modules: {
+        ...prev.modules,
+        focus: true,
+        [moduleKey]: !prev.modules[moduleKey],
+      },
+    }));
   }, []);
 
   const updateFocus = useCallback((patch: Partial<FocusSetupState>) => {
@@ -134,6 +189,26 @@ export function useOnboardingStore() {
     setState((prev) => ({ ...prev, wardrobe: { ...prev.wardrobe, ...patch } }));
   }, []);
 
+  const addUploadedPhoto = useCallback((photo: UploadedWardrobePhoto) => {
+    setState((prev) => ({
+      ...prev,
+      wardrobe: {
+        ...prev.wardrobe,
+        uploadedPhotos: [...prev.wardrobe.uploadedPhotos.slice(-5), photo],
+      },
+    }));
+  }, []);
+
+  const removeUploadedPhoto = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      wardrobe: {
+        ...prev.wardrobe,
+        uploadedPhotos: prev.wardrobe.uploadedPhotos.filter((p) => p.id !== id),
+      },
+    }));
+  }, []);
+
   const updateAiConfig = useCallback((patch: Partial<AiConfigState>) => {
     setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, ...patch } }));
   }, []);
@@ -145,10 +220,13 @@ export function useOnboardingStore() {
   return {
     state,
     setStep,
+    toggleModule,
     updateFocus,
     toggleBlockedApp,
     updateNutrition,
     updateWardrobe,
+    addUploadedPhoto,
+    removeUploadedPhoto,
     updateAiConfig,
     resetOnboarding,
   };

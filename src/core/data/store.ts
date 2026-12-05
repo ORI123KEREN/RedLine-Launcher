@@ -9,6 +9,7 @@ import type {
   UsageSessionEntity,
 } from '../model/types';
 import { makeAppKey } from '../model/types';
+import type { OnboardingState } from '../onboarding/types';
 import {
   createInitialAppConfigs,
   INITIAL_SETTINGS,
@@ -307,6 +308,45 @@ export function useRedlineStore() {
     });
   }, []);
 
+  const applyOnboardingProfile = useCallback((onboarding: OnboardingState) => {
+    setState((prev) => {
+      const nextConfigs = { ...prev.appConfigs };
+      const packageMap: Record<string, string> = {
+        youtube: makeAppKey('com.google.android.youtube', 0),
+        chrome: makeAppKey('com.android.chrome', 0),
+      };
+
+      for (const [id, appKey] of Object.entries(packageMap)) {
+        const existing = nextConfigs[appKey];
+        if (!existing) continue;
+        const isBlocked = onboarding.focus.blockedApps.includes(id as 'youtube' | 'chrome');
+        const cap = onboarding.focus.perAppLimitsMinutes[id as 'youtube' | 'chrome'];
+        nextConfigs[appKey] = {
+          ...existing,
+          dailyLimitMinutes: isBlocked ? (cap ?? 30) : null,
+          isMutedNotification: isBlocked,
+        };
+      }
+
+      return {
+        ...prev,
+        appConfigs: nextConfigs,
+        settings: {
+          ...prev.settings,
+          showScreenTimeBar: true,
+          dailyBudgetMinutes: onboarding.focus.dailyBudgetMinutes,
+          awarenessQuestion: onboarding.focus.awarenessQuestion.trim() || prev.settings.awarenessQuestion,
+          activeModules: {
+            focus: true,
+            nutrition: onboarding.modules.nutrition,
+            wardrobe: onboarding.modules.wardrobe,
+          },
+          profileAppliedFromSetup: true,
+        },
+      };
+    });
+  }, []);
+
   const resetAllData = useCallback(() => {
     const fresh: RedlinePersistedState = {
       installedApps: SEED_INSTALLED_APPS,
@@ -327,6 +367,7 @@ export function useRedlineStore() {
     recentApps,
     contacts: SEED_CONTACTS,
     updateSettings,
+    applyOnboardingProfile,
     recordAppLaunch,
     toggleFavorite,
     reorderFavorite,

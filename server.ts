@@ -51,12 +51,65 @@ function buildSystemPersona(profile: Record<string, unknown>, language: string):
   ].join('\n\n');
 }
 
+const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+const RATE_LIMIT_MAX_REQUESTS = 5;
+const ipRateBucket = new Map<string, { count: number; resetAt: number }>();
+
+function checkIpRateLimit(ip: string): { allowed: boolean; remaining: number; resetAt: number } {
+  const now = Date.now();
+  // Prune stale buckets occasionally
+  if (ipRateBucket.size > 500) {
+    for (const [key, entry] of ipRateBucket.entries()) {
+      if (entry.resetAt <= now) ipRateBucket.delete(key);
+    }
+  }
+  const existing = ipRateBucket.get(ip);
+  if (!existing || existing.resetAt <= now) {
+    const fresh = { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS };
+    ipRateBucket.set(ip, fresh);
+    return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - 1, resetAt: fresh.resetAt };
+  }
+  if (existing.count >= RATE_LIMIT_MAX_REQUESTS) {
+    return { allowed: false, remaining: 0, resetAt: existing.resetAt };
+  }
+  existing.count += 1;
+  return {
+    allowed: true,
+    remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - existing.count),
+    resetAt: existing.resetAt,
+  };
+}
+
+function getClientIp(req: express.Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
 async function createServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, geminiConfigured: Boolean(getGeminiClient()) });
+  });
+
+  app.use('/api/redline', (req, res, next) => {
+    const ip = getClientIp(req);
+    const rate = checkIpRateLimit(ip);
+    res.setHeader('X-RateLimit-Limit', String(RATE_LIMIT_MAX_REQUESTS));
+    res.setHeader('X-RateLimit-Remaining', String(rate.remaining));
+    if (!rate.allowed) {
+      res.status(429).json({
+        code: 'RATE_LIMITED',
+        error: 'Rate limit exceeded (max 5 AI requests per hour). Local Blueprint remains available instantly.',
+      });
+      return;
+    }
+    next();
   });
 
   app.post('/api/redline/blueprint', async (req, res) => {
