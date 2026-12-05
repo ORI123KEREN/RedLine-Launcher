@@ -153,7 +153,7 @@ export function WatchHealthSyncCard({
               </div>
             )}
 
-            {/* 3 Compact Watch Telemetry Tiles */}
+            {/* 3 Compact Watch Summary Tiles */}
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               {hasMetric('active_calories') && (
                 <div className="rounded-xl border border-white/6 bg-[#0D0E12]/70 px-2.5 py-2">

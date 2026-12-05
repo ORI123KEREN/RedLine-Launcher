@@ -133,13 +133,13 @@ export function Step1Focus({
     <div className="flex flex-col gap-6" data-testid="step-2-focus">
       <div>
         <div className="text-[12px] font-medium text-[#9CA3AF]">
-          Step {stepIndex} of {totalSteps} · Redline Core
+          Step {stepIndex} of {totalSteps} · Screen Time & Focus
         </div>
         <h2 className="mt-1 text-[26px] font-bold tracking-tight text-[#F3F4F6]">
-          Deep Screen-Time & Focus Audit
+          Set limits that actually stick
         </h2>
         <p className="mt-1.5 text-[14px] text-[#9CA3AF]">
-          Define your daily screen ceiling, distraction triggers, app limits, enforcement level, and Quiet Inbox rules.
+          Choose your daily screen-time limit, the apps that pull you in, and when your phone should stay quiet.
         </p>
       </div>
 
@@ -148,11 +148,11 @@ export function Step1Focus({
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[13px] font-semibold text-[#F3F4F6]">
-              Current Daily Screen-Time Average
+              Usual Daily Screen Time
             </span>
             {weeklyHoursSaved > 0 && (
               <span className="font-mono-clock rounded-md border border-[#E53935]/35 bg-[#E53935]/10 px-2 py-0.5 text-[11px] font-semibold text-[#F3F4F6]">
-                ~{weeklyHoursSaved}h reclaimed / week
+                ~{weeklyHoursSaved}h back / week
               </span>
             )}
           </div>
@@ -182,7 +182,7 @@ export function Step1Focus({
         <div className="border-t border-white/8 pt-4">
           <div className="flex items-baseline justify-between gap-4">
             <label htmlFor="daily-budget-slider" className="text-[14px] font-medium text-[#F3F4F6]">
-              Target Redline Daily Budget
+              Daily Screen-Time Limit
             </label>
             <div className="font-mono-clock text-[22px] font-semibold text-[#F3F4F6]">
               {focus.dailyBudgetMinutes}{' '}
@@ -209,9 +209,9 @@ export function Step1Focus({
 
       {/* Biggest Distraction Triggers */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
-        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Biggest Distraction Triggers</h3>
+        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">What Usually Distracts You?</h3>
         <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
-          Select all patterns you want Redline to intercept automatically.
+          Pick the habits you want Redline to stop before they start.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {DISTRACTION_TRIGGERS.map((trigger) => {
@@ -238,11 +238,9 @@ export function Step1Focus({
 
       {/* Apps to Limit + Per-App Minute Caps + Custom App Input */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
-        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">
-          Apps to Limit & Per-App Caps
-        </h3>
+        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Apps to Limit</h3>
         <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
-          Toggle distracting apps and set daily minute limits or add any custom app.
+          Set a daily minute limit for any app, or add your own below.
         </p>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
@@ -362,20 +360,20 @@ export function Step1Focus({
         <div>
           <div className="flex items-center gap-2">
             <Shield size={15} className="text-[#E53935]" aria-hidden="true" />
-            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Enforcement & Blocking</h3>
+            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">How Strict Should Limits Be?</h3>
           </div>
           <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {(
               [
                 {
                   id: 'balanced' as FocusStrictness,
-                  title: 'Balanced Discipline',
-                  desc: 'Awareness prompt + gentle cooldown when caps hit',
+                  title: 'Balanced',
+                  desc: 'A quick pause and reminder when you hit a limit',
                 },
                 {
                   id: 'strict_zero_bypass' as FocusStrictness,
-                  title: 'Zero-Bypass Strict Mode',
-                  desc: 'PIN / Biometric lock prevents disabling caps mid-day',
+                  title: 'Strict Lock',
+                  desc: 'Protected with PIN or fingerprint so limits stay locked',
                 },
               ]
             ).map((opt) => {
@@ -414,22 +412,22 @@ export function Step1Focus({
               {
                 key: 'blockShortsAndReels' as const,
                 label: 'Block Shorts & Reels',
-                desc: 'Eliminate infinite short-video loops inside social apps',
+                desc: 'Stop endless short-video feeds inside social apps',
               },
               {
                 key: 'blockDistractingWebsites' as const,
                 label: 'Block Distracting Websites',
-                desc: 'Social & news domains blocked to stop browser workarounds',
+                desc: 'Keep blocked sites closed in your browser too',
               },
               {
                 key: 'autoZenDuringFocus' as const,
-                label: 'Auto-Zen during Focus Mode',
-                desc: 'Switch home screen to pure text focus list automatically',
+                label: 'Minimal Home During Focus',
+                desc: 'Hide home screen favorites while Focus Mode is on',
               },
               {
                 key: 'syncWithDnd' as const,
                 label: 'Sync with Do Not Disturb',
-                desc: 'Auto-silence non-urgent alerts during active focus blocks',
+                desc: 'Silence non-urgent alerts during focus hours',
               },
             ]
           ).map((item) => {
@@ -467,11 +465,11 @@ export function Step1Focus({
         </div>
       </section>
 
-      {/* Editable Schedules (Pre-filled from Step 1 wake/sleep times) */}
+      {/* Editable Schedules */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
-        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Focus & Night Schedules</h3>
+        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Quiet Hours</h3>
         <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
-          Pre-filled from your Step 1 wake-up and bedtime — adjust any window freely.
+          Pre-filled from your wake-up and bedtime — adjust any window anytime.
         </p>
         <div className="mt-3.5 flex flex-col gap-2.5">
           {focus.schedules.map((win) => (
@@ -529,10 +527,10 @@ export function Step1Focus({
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex items-center gap-2">
           <Bell size={15} className="text-[#9CA3AF]" aria-hidden="true" />
-          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Quiet Inbox Urgent Keywords</h3>
+          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Always-Allow Keywords</h3>
         </div>
         <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
-          Notifications matching these words bypass Quiet Inbox immediately even in Focus Mode.
+          Messages with these words always come through, even while Focus Mode is on.
         </p>
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -560,8 +558,8 @@ export function Step1Focus({
             data-testid="quiet-keyword-input"
             value={keywordDraft}
             onChange={(e) => setKeywordDraft(e.target.value)}
-            placeholder="Add urgent keyword (e.g., Bank, 2FA, Flight)..."
-            aria-label="Add urgent bypass keyword"
+            placeholder="Add an urgent word (e.g., Bank, 2FA, Flight)..."
+            aria-label="Add urgent keyword"
             className="h-9 flex-1 rounded-xl border border-white/10 bg-[#0D0E12] px-3 text-[12px] text-[#F3F4F6] placeholder:text-[#9CA3AF] outline-none focus:border-[#E53935]"
           />
           <button
@@ -575,10 +573,10 @@ export function Step1Focus({
         </form>
       </section>
 
-      {/* Personal Awareness Question */}
+      {/* Pause Screen Message */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <label htmlFor="awareness-question" className="block text-[14px] font-semibold text-[#F3F4F6]">
-          Personal Awareness Prompt on Block Screen
+          Pause Screen Message
         </label>
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {AWARENESS_PRESETS.map((preset) => (

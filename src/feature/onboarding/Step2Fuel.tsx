@@ -18,10 +18,10 @@ interface Step2FuelProps {
 }
 
 const GOALS: { id: NutritionGoal; title: string; sub: string }[] = [
-  { id: 'cut', title: 'Fat Loss (Cut)', sub: 'Controlled deficit preserving lean muscle' },
-  { id: 'maintain', title: 'Maintain & Perform', sub: 'Steady daily energy & recovery' },
-  { id: 'lean_bulk', title: 'Lean Bulk', sub: 'Modest surplus for clean strength gains' },
-  { id: 'clean_eating', title: 'Clean Eating', sub: 'Whole-food consistency & steady glucose' },
+  { id: 'cut', title: 'Lose Fat', sub: 'Gentle daily deficit while keeping strength' },
+  { id: 'maintain', title: 'Maintain', sub: 'Steady daily energy and recovery' },
+  { id: 'lean_bulk', title: 'Build Muscle', sub: 'Small surplus for steady strength gains' },
+  { id: 'clean_eating', title: 'Eat Clean', sub: 'Simple whole foods and steady energy' },
 ];
 
 const SIMPLE_FOCUS_OPTIONS: {
@@ -31,18 +31,18 @@ const SIMPLE_FOCUS_OPTIONS: {
 }[] = [
   {
     id: 'structured_meals',
-    title: 'Structured Eating',
-    desc: 'Consistent daily meal rhythm without weighing food',
+    title: 'Regular Meals',
+    desc: 'Steady daily meal rhythm without counting calories',
   },
   {
     id: 'protein_focus',
-    title: 'Protein Focus',
-    desc: 'Prioritize quality protein at every meal plus hydration',
+    title: 'Protein First',
+    desc: 'Hit daily protein and water goals at every meal',
   },
   {
     id: 'manual_calories',
-    title: 'Manual Calorie Target',
-    desc: 'Set your own daily calorie ceiling with zero body metrics',
+    title: 'Set My Own Calories',
+    desc: 'Choose your own daily calorie goal without entering weight',
   },
 ];
 
@@ -109,20 +109,20 @@ export function Step2Fuel({
     <div className="flex flex-col gap-6" data-testid="step-3-fuel">
       <div>
         <div className="text-[12px] font-medium text-[#9CA3AF]">
-          Step {stepIndex} of {totalSteps} · Fuel & Calories
+          Step {stepIndex} of {totalSteps} · Calories & Meals
         </div>
         <h2 className="mt-1 text-[26px] font-bold tracking-tight text-[#F3F4F6]">
-          Fuel & Nutrition Profile
+          Daily calories and meals
         </h2>
         <p className="mt-1.5 text-[14px] text-[#9CA3AF]">
-          Calculate exact Mifflin-St Jeor targets or switch to weight-free Simple Mode anytime.
+          Get automatic daily targets from a few basics, or switch to Simple Mode without entering your weight.
         </p>
       </div>
 
-      {/* Mode Switch: Exact Calculator vs Simple Mode (Skip Body Weight) */}
+      {/* Mode Switch: Automatic Targets vs Simple Mode */}
       <div
         role="tablist"
-        aria-label="Nutrition setup mode"
+        aria-label="Meal target mode"
         className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/8 bg-[#15171E] p-1.5"
       >
         <button
@@ -137,9 +137,9 @@ export function Step2Fuel({
               : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
           }`}
         >
-          <span className="text-[13px] font-semibold">Exact Calculator</span>
+          <span className="text-[13px] font-semibold">Automatic Targets</span>
           <span className="text-[11px] opacity-75">
-            Mifflin-St Jeor ({isImperial ? 'lbs / ft' : 'kg / cm'})
+            From height & weight ({isImperial ? 'lbs / ft' : 'kg / cm'})
           </span>
         </button>
 
@@ -155,8 +155,8 @@ export function Step2Fuel({
               : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
           }`}
         >
-          <span className="text-[13px] font-semibold">Simple Mode (Skip Body Weight)</span>
-          <span className="text-[11px] opacity-75">Healthy habit focus or manual kcal</span>
+          <span className="text-[13px] font-semibold">Simple Mode</span>
+          <span className="text-[11px] opacity-75">Skip body weight — habits or your own goal</span>
         </button>
       </div>
 
@@ -489,9 +489,9 @@ export function Step2Fuel({
         </div>
       </section>
 
-      {/* Biggest Nutrition Struggle */}
+      {/* Biggest Challenge */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
-        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Biggest Nutrition Struggle</h3>
+        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Biggest Food Challenge</h3>
         <div className="mt-3 flex flex-wrap gap-2">
           {STRUGGLES.map((s) => {
             const active = nutrition.biggestStruggle === s.id;

@@ -28,22 +28,22 @@ const STYLE_DIRECTIONS: {
   {
     id: 'minimal_dark',
     title: 'Minimal Dark',
-    desc: 'Monochrome charcoal, sharp clean silhouettes',
+    desc: 'Simple blacks, greys, and clean lines',
   },
   {
     id: 'smart_casual',
     title: 'Smart Casual',
-    desc: 'Tailored ease with crisp shirts and clean footwear',
+    desc: 'Easy collared shirts, trousers, and clean sneakers',
   },
   {
     id: 'streetwear_athleisure',
-    title: 'Streetwear / Athleisure',
-    desc: 'Relaxed oversized layers & athletic motion',
+    title: 'Athleisure',
+    desc: 'Relaxed layers built for comfort and movement',
   },
   {
     id: 'clean_classic',
     title: 'Clean Classic',
-    desc: 'Timeless denim, crisp tees, structured outerwear',
+    desc: 'Everyday denim, crisp tees, and simple jackets',
   },
 ];
 
@@ -54,12 +54,12 @@ const COLOR_PALETTES: {
 }[] = [
   {
     id: 'monochrome_black',
-    title: 'Monochrome / All Black',
+    title: 'Monochrome / Black',
     swatches: ['#0D0E12', '#262933', '#6B7280', '#F3F4F6'],
   },
   {
     id: 'neutral_denim',
-    title: 'Neutral & Denim',
+    title: 'Neutrals & Denim',
     swatches: ['#1E293B', '#334155', '#94A3B8', '#E2E8F0'],
   },
   {
@@ -69,15 +69,15 @@ const COLOR_PALETTES: {
   },
   {
     id: 'expressive',
-    title: 'Expressive Accents',
+    title: 'Color Accents',
     swatches: ['#1F2937', '#7F1D1D', '#1D4ED8', '#D97706'],
   },
 ];
 
 const CLIMATE_OPTIONS: { id: ClimateSensitivity; label: string; note: string }[] = [
-  { id: 'runs_cold', label: 'Runs Cold', note: 'Suggests an extra layer early' },
-  { id: 'balanced', label: 'Balanced', note: 'Standard temperature matching' },
-  { id: 'runs_warm', label: 'Runs Warm', note: 'Prefers lighter breathable fits' },
+  { id: 'runs_cold', label: 'I get cold easily', note: 'Adds a light layer sooner' },
+  { id: 'balanced', label: 'Balanced', note: 'Standard weather picks' },
+  { id: 'runs_warm', label: 'I run warm', note: 'Prefers lighter layers' },
 ];
 
 const AUDIENCE_TABS: { id: WardrobeAudience; label: string }[] = [
@@ -151,14 +151,13 @@ export function Step3Wardrobe({
     <div className="flex flex-col gap-6" data-testid="step-5-wardrobe">
       <div>
         <div className="text-[12px] font-medium text-[#9CA3AF]">
-          Step {stepIndex} of {totalSteps} · Wardrobe & Daily Style
+          Step {stepIndex} of {totalSteps} · Daily Outfits
         </div>
         <h2 className="mt-1 text-[26px] font-bold tracking-tight text-[#F3F4F6]">
-          Wardrobe & Daily Style Profile
+          Your closet, matched to the weather
         </h2>
         <p className="mt-1.5 text-[14px] text-[#9CA3AF]">
-          Choose your style direction, color palette, and owned pieces so Redline picks a sharp,
-          weather-matched outfit every morning with zero decision fatigue.
+          Pick what you already own so Redline suggests one simple outfit each morning.
         </p>
       </div>
 
@@ -186,11 +185,11 @@ export function Step3Wardrobe({
         })}
       </section>
 
-      {/* Preferred Color Palette */}
+      {/* Favorite Colors */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex items-center gap-2">
           <Palette size={15} className="text-[#E53935]" aria-hidden="true" />
-          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Preferred Color Palette</h3>
+          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Favorite Colors</h3>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {COLOR_PALETTES.map((pal) => {
@@ -225,11 +224,11 @@ export function Step3Wardrobe({
         </div>
       </section>
 
-      {/* Starter Wardrobe Checklist with Unisex / Men / Women Filter */}
+      {/* Closet Checklist */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Starter Closet Checklist</h3>
+            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">What&apos;s in Your Closet</h3>
             <span className="font-mono-clock text-[12px] text-[#9CA3AF]">
               {totalOwned} items selected
             </span>
@@ -403,12 +402,12 @@ export function Step3Wardrobe({
         </div>
       </section>
 
-      {/* City Weather & Thermal Sensitivity */}
+      {/* City Weather & Comfort */}
       <section className="flex flex-col gap-5 rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex-1">
             <label htmlFor="wardrobe-city" className="block text-[13px] font-medium text-[#F3F4F6]">
-              City for Daily Weather Matching
+              City for Daily Weather
             </label>
             <input
               id="wardrobe-city"
@@ -428,7 +427,7 @@ export function Step3Wardrobe({
             className="flex min-h-[48px] items-center gap-3 rounded-xl border border-white/8 bg-[#1C1F27] px-4 py-2.5 text-[13px] font-medium text-[#F3F4F6]"
           >
             <CloudSun size={16} className="text-[#9CA3AF]" />
-            <span>Match Temperature & Rain</span>
+            <span>Check Temperature & Rain</span>
             <span
               className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${
                 wardrobe.weatherAwareEnabled ? 'bg-[#E53935]' : 'bg-white/15'
@@ -445,7 +444,7 @@ export function Step3Wardrobe({
         <div className="border-t border-white/8 pt-4">
           <div className="flex items-center gap-2 text-[13px] font-medium text-[#F3F4F6]">
             <Thermometer size={14} className="text-[#E53935]" aria-hidden="true" />
-            <span>Temperature Sensitivity</span>
+            <span>How Do You Feel the Weather?</span>
           </div>
           <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
             {CLIMATE_OPTIONS.map((opt) => {

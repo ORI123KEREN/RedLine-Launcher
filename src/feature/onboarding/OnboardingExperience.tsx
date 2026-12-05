@@ -43,12 +43,12 @@ interface OnboardingExperienceProps {
 }
 
 const STEP_LABELS: Record<Exclude<OnboardingStepId, 'landing'>, string> = {
-  identity: 'Identity',
+  identity: 'Basics',
   focus: 'Focus',
-  fuel: 'Fuel',
-  training: 'Training',
-  wardrobe: 'Wardrobe',
-  blueprint: 'Blueprint',
+  fuel: 'Meals',
+  training: 'Workouts',
+  wardrobe: 'Outfits',
+  blueprint: 'Summary',
 };
 
 export function OnboardingExperience({
@@ -267,7 +267,7 @@ export function OnboardingExperience({
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#E53935] px-6 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
             >
               <Sparkles size={15} aria-hidden="true" />
-              <span>Build Personal OS Blueprint</span>
+              <span>Finish Setup</span>
             </button>
           )}
 
@@ -277,7 +277,7 @@ export function OnboardingExperience({
               onClick={onApplyAndOpenLauncher}
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#E53935] px-5 text-[13px] font-semibold text-white transition-opacity hover:opacity-95"
             >
-              <span>Open Interactive Launcher</span>
+              <span>Try Live Preview</span>
             </button>
           )}
         </div>

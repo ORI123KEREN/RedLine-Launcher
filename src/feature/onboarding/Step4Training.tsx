@@ -27,16 +27,16 @@ interface Step4TrainingProps {
 }
 
 const FITNESS_LEVELS: { id: FitnessLevel; title: string; desc: string }[] = [
-  { id: 'beginner', title: 'Beginner', desc: 'Building consistency & crisp form' },
-  { id: 'intermediate', title: 'Intermediate', desc: 'Structured weekly progressive volume' },
-  { id: 'advanced', title: 'Advanced', desc: 'High work capacity & heavy intensity' },
+  { id: 'beginner', title: 'Beginner', desc: 'Starting fresh and building a habit' },
+  { id: 'intermediate', title: 'Intermediate', desc: 'Working out regularly each week' },
+  { id: 'advanced', title: 'Advanced', desc: 'Consistent, high-intensity training' },
 ];
 
 const MAX_PUSHUP_BRACKETS: { id: MaxPushUpsBracket; label: string; sub: string }[] = [
-  { id: 'under_10', label: '< 10 reps', sub: 'Short clean sets' },
-  { id: '10_20', label: '10–20 reps', sub: 'Steady endurance' },
-  { id: '20_40', label: '20–40 reps', sub: 'High volume sets' },
-  { id: '40_plus', label: '40+ reps', sub: 'Elite rep capacity' },
+  { id: 'under_10', label: '< 10 reps', sub: 'Short, steady sets' },
+  { id: '10_20', label: '10–20 reps', sub: 'Solid everyday pace' },
+  { id: '20_40', label: '20–40 reps', sub: 'Strong volume sets' },
+  { id: '40_plus', label: '40+ reps', sub: 'High-rep endurance' },
 ];
 
 const TIME_PREFS: { id: TrainingTimePref; label: string; window: string }[] = [
@@ -46,27 +46,27 @@ const TIME_PREFS: { id: TrainingTimePref; label: string; window: string }[] = [
 ];
 
 const EQUIPMENT_OPTIONS: { id: EquipmentId; label: string }[] = [
-  { id: 'none', label: 'None (Bodyweight Only)' },
+  { id: 'none', label: 'Bodyweight Only' },
   { id: 'pullup_bar', label: 'Pull-up Bar' },
   { id: 'dumbbells', label: 'Dumbbells' },
-  { id: 'full_gym', label: 'Full Gym Access' },
+  { id: 'full_gym', label: 'Full Gym' },
 ];
 
 const HEALTH_SYNC_SOURCES: { id: HealthSyncSource; title: string; desc: string }[] = [
   {
     id: 'health_connect',
     title: 'Google Health Connect',
-    desc: 'Recommended · Works with Google Fit, GloryFitPro/Zeblaze, Samsung, Xiaomi, Pixel & Garmin',
+    desc: 'Recommended · Works with Google Fit, Samsung, Xiaomi, Pixel, Garmin & GloryFitPro',
   },
   {
     id: 'google_fit',
     title: 'Google Fit (via Health Connect)',
-    desc: 'Syncs daily steps, workouts, sleep & heart rate via Google Fit',
+    desc: 'Syncs daily steps, workouts, sleep, and heart rate from Google Fit',
   },
   {
     id: 'none',
-    title: 'No Watch / Phone Only',
-    desc: 'Track push-ups, checklists & meals manually with zero watch sensors',
+    title: 'Phone Only (No Watch)',
+    desc: 'Track push-ups, workouts, and meals right on your phone',
   },
 ];
 
@@ -142,15 +142,14 @@ export function Step4Training({
     <div className="flex flex-col gap-6" data-testid="step-4-training">
       <div>
         <div className="text-[12px] font-medium text-[#9CA3AF]">
-          Step {stepIndex} of {totalSteps} · Training & Push-Ups
+          Step {stepIndex} of {totalSteps} · Push-Ups & Workouts
         </div>
         <h2 className="mt-1 text-[26px] font-bold tracking-tight text-[#F3F4F6]">
-          Training & Push-Ups Profile
+          Push-ups, workouts, and watch sync
         </h2>
         <p className="mt-1.5 text-[14px] text-[#9CA3AF]">
-          Calibrate your daily push-up volume, workout split, and equipment. Redline turns this into
-          a 1-tap Daily Hub tracker and links completed sessions to your nutrition and outfit
-          recommendations.
+          Set your daily push-up goal, workout style, and smartwatch link. Completed workouts adjust
+          your daily calorie target automatically.
         </p>
       </div>
 
@@ -158,7 +157,7 @@ export function Step4Training({
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex items-center gap-2">
           <Zap size={15} className="text-[#E53935]" aria-hidden="true" />
-          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Current Fitness Level</h3>
+          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Fitness Level</h3>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {FITNESS_LEVELS.map((lvl) => {
@@ -190,11 +189,10 @@ export function Step4Training({
           <div>
             <div className="flex items-center gap-2">
               <Flame size={15} className="text-[#E53935]" aria-hidden="true" />
-              <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Daily Push-Ups Target</h3>
+              <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Daily Push-Ups Goal</h3>
             </div>
             <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
-              Pick your daily rep target and single-set max — Redline breaks it into crisp working
-              sets automatically.
+              Choose your daily goal and best single set — Redline splits it into easy sets.
             </p>
           </div>
           <div
@@ -295,14 +293,14 @@ export function Step4Training({
         </div>
       </section>
 
-      {/* Workout Split */}
+      {/* Workout Style */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex items-center gap-2">
           <Dumbbell size={15} className="text-[#E53935]" aria-hidden="true" />
-          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Workout Split</h3>
+          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Workout Style</h3>
         </div>
         <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
-          Pre-populates your Daily Hub workout checklist with tailored exercises and sets.
+          Sets up your daily workout checklist inside Redline Hub.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {WORKOUT_STYLES.map((style) => {
@@ -332,13 +330,13 @@ export function Step4Training({
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Weekly Training Days</h3>
+            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Workouts per Week</h3>
             <span className="font-mono-clock text-[13px] font-semibold text-[#E53935]">
               {training.weeklyTrainingDays} days / wk
             </span>
           </div>
           <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
-            Automatically syncs with your Mifflin-St Jeor calorie target.
+            Adjusts your daily calorie target automatically.
           </p>
           <div className="mt-3.5 grid grid-cols-4 gap-2 sm:grid-cols-8">
             {[0, 1, 2, 3, 4, 5, 6, 7].map((day) => {
@@ -366,10 +364,10 @@ export function Step4Training({
         <div className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
           <div className="flex items-center gap-2">
             <Clock size={15} className="text-[#E53935]" aria-hidden="true" />
-            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Preferred Workout Time</h3>
+            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Preferred Time</h3>
           </div>
           <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
-            Helps Redline time your pre/post-workout protein and athleisure outfit tips.
+            Helps time your meal and outfit picks around your workouts.
           </p>
           <div className="mt-3.5 grid grid-cols-3 gap-2">
             {TIME_PREFS.map((pref) => {
@@ -436,16 +434,16 @@ export function Step4Training({
           <div className="flex items-center gap-2">
             <Watch size={15} className="text-[#E53935]" aria-hidden="true" />
             <h3 className="text-[14px] font-semibold text-[#F3F4F6]">
-              Smartwatch & Health Connect Sync (Android)
+              Smartwatch & Health Sync (Android)
             </h3>
           </div>
           <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
-            Exported to redline_profile.json
+            Saved to redline_profile.json
           </span>
         </div>
         <p className="mt-1 text-[12px] text-[#9CA3AF]">
-          Choose how your Android phone bridges smartwatch data into Redline Hub — permissions are
-          granted directly inside the Android app via Google Health Connect.
+          Connect your watch through Google Health Connect on Android — permissions are granted
+          directly inside the app.
         </p>
 
         <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">

@@ -995,16 +995,16 @@ export default function App() {
               >
                 <div>
                   <div className="text-[11px] font-semibold tracking-wider text-[#E53935]">
-                    REDLINE 2.0 · LIVE PREVIEW
+                    REDLINE 2.0 • LIVE PREVIEW
                   </div>
                   <h2 className="mt-1.5 text-[24px] font-bold tracking-tight text-[#F3F4F6]">
                     {settings.profileAppliedFromSetup
-                      ? 'Your Configured Launcher Is Live'
+                      ? 'Your Setup Is Live'
                       : 'Try Redline 2.0 Live'}
                   </h2>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-[#9CA3AF]">
-                    Active daily budget: {settings.dailyBudgetMinutes} min. Test Auto-Zen Focus
-                    Mode, automatic media controls, shade tasks, and Quiet Inbox.
+                    Daily limit: {settings.dailyBudgetMinutes} min. Try Focus Mode, quiet
+                    notifications, media controls, and Redline Hub.
                   </p>
                 </div>
 

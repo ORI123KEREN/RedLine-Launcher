@@ -12,18 +12,18 @@ interface AndroidDownloadGuideProps {
 const INSTALL_STEPS = [
   {
     num: '1',
-    title: 'Download the APK',
-    desc: 'Tap to download the official Redline APK directly to your Android phone.',
+    title: 'Download the app',
+    desc: 'Save the Redline APK directly to your Android phone.',
   },
   {
     num: '2',
-    title: 'Allow Safe Install',
-    desc: 'When opening the file, allow "Install from browser" (free, local-first, zero ads).',
+    title: 'Install safely',
+    desc: 'Open the file and allow installation from your browser. Free, private, and ad-free.',
   },
   {
     num: '3',
-    title: 'Set as Launcher & Import Profile',
-    desc: 'Choose Redline as your default Home app and import your profile or setup code.',
+    title: 'Set as your home screen',
+    desc: 'Choose Redline as your default Home app and load your setup file or code.',
   },
 ];
 
@@ -37,10 +37,10 @@ export function AndroidDownloadGuide({ compact = false }: AndroidDownloadGuidePr
         <div>
           <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium text-[#9CA3AF]">
             <Smartphone size={14} className="text-[#E53935]" aria-hidden="true" />
-            <span>Android 12+ Only · {APP_VERSION_LABEL} · Free & Ad-Free</span>
+            <span>For Android 12+ · {APP_VERSION_LABEL} · Free & Ad-Free</span>
           </div>
           <h3 className="mt-1.5 text-[18px] font-bold text-[#F3F4F6]">
-            Direct Android Download & Install
+            Get Redline 2.0 on Android
           </h3>
         </div>
 
@@ -51,14 +51,14 @@ export function AndroidDownloadGuide({ compact = false }: AndroidDownloadGuidePr
           className="inline-flex h-12 shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[#E53935] px-5 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
         >
           <Download size={16} aria-hidden="true" />
-          <span>Download Redline 2.0 for Android (APK)</span>
+          <span>Download for Android (APK)</span>
           <span className="font-mono-clock rounded-md bg-black/25 px-1.5 py-0.5 text-[11px] font-medium">
             {APP_VERSION_LABEL}
           </span>
         </a>
       </div>
 
-      {/* 3-Step Visual Install Guide */}
+      {/* 3-Step Install Guide */}
       <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
         {INSTALL_STEPS.map((step) => (
           <div
@@ -79,7 +79,7 @@ export function AndroidDownloadGuide({ compact = false }: AndroidDownloadGuidePr
       <div className="mt-4 flex items-center gap-2 text-[11px] text-[#9CA3AF]">
         <ShieldCheck size={14} className="shrink-0 text-[#9CA3AF]" aria-hidden="true" />
         <span>
-          Built exclusively for Android 12+ devices. All personal data stays local on your phone.
+          Made for Android 12 and newer. Your data stays private on your phone.
         </span>
       </div>
     </section>

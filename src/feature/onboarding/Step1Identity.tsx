@@ -16,11 +16,11 @@ interface Step1IdentityProps {
 }
 
 const LIFESTYLE_ROLES: { id: LifestyleRole; title: string; desc: string }[] = [
-  { id: 'student', title: 'Student', desc: 'Lectures, study blocks & exam discipline' },
-  { id: 'tech_office', title: 'Tech / Office', desc: 'Deep focus workdays & commute routine' },
-  { id: 'founder_freelance', title: 'Founder / Freelance', desc: 'Self-directed high-output schedule' },
-  { id: 'athlete_active', title: 'Athlete / Active', desc: 'Training-first recovery & fueling cadence' },
-  { id: 'shift_variable', title: 'Shift / Variable', desc: 'Flexible hours with rotating sleep windows' },
+  { id: 'student', title: 'Student', desc: 'Classes, study blocks, and exams' },
+  { id: 'tech_office', title: 'Office & Tech', desc: 'Workdays, deep focus, and commutes' },
+  { id: 'founder_freelance', title: 'Self-Employed', desc: 'Flexible hours and independent work' },
+  { id: 'athlete_active', title: 'Active & Training', desc: 'Built around workouts and recovery' },
+  { id: 'shift_variable', title: 'Shift Schedule', desc: 'Changing hours and sleep windows' },
 ];
 
 const VISUAL_THEMES: {
@@ -33,21 +33,21 @@ const VISUAL_THEMES: {
   {
     id: 'dark_charcoal',
     title: 'Dark Charcoal',
-    desc: 'Signature #0D0E12 Redline matte finish',
+    desc: 'Calm matte dark — easy on the eyes',
     swatch: '#0D0E12',
     ring: '#2A2D37',
   },
   {
     id: 'amoled_black',
-    title: 'AMOLED Pure Black',
-    desc: 'True #000000 zero-pixel battery saver',
+    title: 'True Black',
+    desc: 'Pure black for OLED screens and battery life',
     swatch: '#000000',
     ring: '#262626',
   },
   {
     id: 'clean_light',
     title: 'Clean Light',
-    desc: 'High-contrast daylight minimal canvas',
+    desc: 'Crisp and bright for daytime clarity',
     swatch: '#F3F4F6',
     ring: '#CBD5E1',
   },
@@ -63,26 +63,24 @@ export function Step1Identity({
     <div className="flex flex-col gap-6" data-testid="step-1-identity">
       <div>
         <div className="text-[12px] font-medium text-[#9CA3AF]">
-          Step {stepIndex} of {totalSteps} · Preferences & Rhythm
+          Step {stepIndex} of {totalSteps} · Basics
         </div>
         <h2 className="mt-1 text-[26px] font-bold tracking-tight text-[#F3F4F6]">
-          Identity, Language & Daily Rhythm
+          Language, time, and daily rhythm
         </h2>
         <p className="mt-1.5 text-[14px] text-[#9CA3AF]">
-          Configure how your Android launcher speaks, measures, and schedules your morning and night guardrails.
+          Tell Redline when your day starts and ends, and how you like your phone to look.
         </p>
       </div>
 
-      {/* Preferred App & AI Language */}
+      {/* Preferred App Language */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex items-center gap-2">
           <Globe size={16} className="text-[#E53935]" aria-hidden="true" />
-          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">
-            Preferred Android App & AI Language
-          </h3>
+          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">App Language</h3>
         </div>
         <p className="mt-1 text-[12px] text-[#9CA3AF]">
-          Saved into your Android profile so Redline & your AI coach communicate in your preferred language.
+          Saved to your Android setup so menus and reminders appear in your language.
         </p>
         <div className="mt-3.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {APP_LANGUAGE_OPTIONS.map((lang) => {
@@ -182,15 +180,15 @@ export function Step1Identity({
 
       {/* Daily Rhythm: Wake-Up & Bedtime */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
-        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Daily Rhythm</h3>
+        <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Your Day</h3>
         <p className="mt-1 text-[12px] text-[#9CA3AF]">
-          Automatically pre-fills your Morning Focus and Night Redline schedules in Step 2.
+          Sets your morning focus and bedtime quiet hours automatically.
         </p>
         <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-4 py-3">
             <label htmlFor="wake-time-input" className="flex items-center gap-2.5 text-[13px] font-medium text-[#F3F4F6]">
               <Sun size={15} className="text-[#9CA3AF]" aria-hidden="true" />
-              <span>Wake-up Time</span>
+              <span>Wake Up</span>
             </label>
             <input
               id="wake-time-input"
@@ -205,7 +203,7 @@ export function Step1Identity({
           <div className="flex items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-4 py-3">
             <label htmlFor="bed-time-input" className="flex items-center gap-2.5 text-[13px] font-medium text-[#F3F4F6]">
               <Moon size={15} className="text-[#E53935]" aria-hidden="true" />
-              <span>Bedtime (Night Lock)</span>
+              <span>Bedtime</span>
             </label>
             <input
               id="bed-time-input"
@@ -219,11 +217,11 @@ export function Step1Identity({
         </div>
       </section>
 
-      {/* Primary Lifestyle / Role */}
+      {/* Primary Routine */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex items-center gap-2">
           <User size={15} className="text-[#9CA3AF]" aria-hidden="true" />
-          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Primary Lifestyle / Role</h3>
+          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">What Best Fits Your Day?</h3>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {LIFESTYLE_ROLES.map((role) => {
@@ -249,11 +247,11 @@ export function Step1Identity({
         </div>
       </section>
 
-      {/* Visual Theme Preference */}
+      {/* Appearance */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex items-center gap-2">
           <Palette size={15} className="text-[#9CA3AF]" aria-hidden="true" />
-          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Visual Theme Preference</h3>
+          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Appearance</h3>
         </div>
         <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {VISUAL_THEMES.map((theme) => {

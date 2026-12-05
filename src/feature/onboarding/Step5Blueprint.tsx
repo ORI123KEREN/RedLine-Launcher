@@ -50,18 +50,18 @@ interface ChatMessage {
 const AI_TONE_OPTIONS: { id: AiTone; title: string; desc: string }[] = [
   {
     id: 'tactical_direct',
-    title: 'Tactical & Direct',
-    desc: 'Zero fluff. Crisp numbers, clear actions, fast course-corrections.',
+    title: 'Direct',
+    desc: 'Short, clear numbers and next steps — zero clutter.',
   },
   {
     id: 'calm_coach',
-    title: 'Calm Analytical Coach',
-    desc: 'Composed guidance focused on sustainable consistency and recovery.',
+    title: 'Calm',
+    desc: 'Steady, encouraging guidance built for daily consistency.',
   },
   {
     id: 'strict_accountability',
-    title: 'Strict Accountability',
-    desc: 'High-standard enforcement when screen limits or workouts slip.',
+    title: 'Strict',
+    desc: 'Firm reminders when screen limits or workouts slip.',
   },
 ];
 
@@ -121,16 +121,12 @@ export function Step5Blueprint({
           ...localBlueprint,
           ...(data.blueprint as Partial<RedlineDailyBlueprint>),
         });
-        setAiEnhancementNote('Refined with live Redline AI.');
+        setAiEnhancementNote('Suggestions updated.');
       } else {
-        setAiEnhancementNote(
-          'Your instant local Blueprint is active and tailored to your full 6-step profile.'
-        );
+        setAiEnhancementNote('Your daily summary is ready and matched to your choices.');
       }
     } catch {
-      setAiEnhancementNote(
-        'Your instant local Blueprint is active and tailored to your full 6-step profile.'
-      );
+      setAiEnhancementNote('Your daily summary is ready and matched to your choices.');
     } finally {
       setAiEnhancing(false);
     }
@@ -207,18 +203,18 @@ export function Step5Blueprint({
 
   return (
     <div className="flex flex-col gap-7" data-testid="step-6-blueprint">
-      {/* Header + Auto-Apply Primary Action */}
+      {/* Header + Primary Action */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-[12px] font-medium text-[#9CA3AF]">
-            Step {stepIndex} of {totalSteps} · AI Personality & Unified OS Blueprint
+            Step {stepIndex} of {totalSteps} · Summary
           </div>
           <h2 className="mt-1 text-[26px] font-bold tracking-tight text-[#F3F4F6]">
-            Your Redline 2.0 Personal OS Is Ready
+            Your Redline setup is ready.
           </h2>
           <p className="mt-1.5 text-[14px] text-[#9CA3AF]">
-            Every setting is synced directly to your interactive Launcher and Daily Hub — pick your
-            AI coach style below, launch the live preview, or install on Android.
+            Everything is already loaded into your live preview. Choose your tone below, try the
+            preview, or install Redline on Android.
           </p>
         </div>
 
@@ -230,7 +226,7 @@ export function Step5Blueprint({
             className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#E53935] px-5 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
           >
             <Smartphone size={16} aria-hidden="true" />
-            <span>Open Interactive Launcher</span>
+            <span>Try Live Preview</span>
           </button>
 
           <button
@@ -245,20 +241,20 @@ export function Step5Blueprint({
             ) : (
               <Sparkles size={14} className="text-[#E53935]" aria-hidden="true" />
             )}
-            <span>Refine with AI</span>
+            <span>Refine Suggestions</span>
           </button>
         </div>
       </div>
 
-      {/* ==================== 1. AI MANAGER PERSONALITY ==================== */}
+      {/* ==================== 1. REMINDER TONE ==================== */}
       <section className="rounded-2xl border border-white/8 bg-[#15171E] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Brain size={16} className="text-[#E53935]" aria-hidden="true" />
-            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">AI Coach Personality</h3>
+            <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Reminder Tone</h3>
           </div>
           <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
-            Android App Language: {appLangOption.label} ({appLangOption.nativeLabel}) ·{' '}
+            App Language: {appLangOption.label} ({appLangOption.nativeLabel}) ·{' '}
             {state.identity.unitSystem === 'imperial' ? 'Imperial' : 'Metric'} ·{' '}
             {state.identity.clockFormat}
           </span>
@@ -302,10 +298,10 @@ export function Step5Blueprint({
           >
             <div>
               <div className="text-[13px] font-medium text-[#F3F4F6]">
-                Training + Fuel + Style Sync
+                Adjust Meals & Outfits on Workout Days
               </div>
               <div className="text-[11px] text-[#9CA3AF]">
-                Adapt recovery protein & outfit layers on workout days
+                Adds extra protein and suggests comfortable layers when you work out
               </div>
             </div>
             <span
@@ -333,10 +329,10 @@ export function Step5Blueprint({
           >
             <div>
               <div className="text-[13px] font-medium text-[#F3F4F6]">
-                Night Redline Nutrition Guard
+                Evening Wind-Down Reminder
               </div>
               <div className="text-[11px] text-[#9CA3AF]">
-                Close kitchen reminders automatically at bedtime ({state.identity.bedTime})
+                Gentle reminder to wrap up snacks at bedtime ({state.identity.bedTime})
               </div>
             </div>
             <span
@@ -359,16 +355,16 @@ export function Step5Blueprint({
         </div>
       )}
 
-      {/* ==================== 2. 4-PILLAR UNIFIED PERSONAL OS BLUEPRINT ==================== */}
+      {/* ==================== 2. DAILY SUMMARY CARDS ==================== */}
       <div className="flex flex-col gap-4" data-testid="blueprint-cards">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {/* Pillar 1: Focus & Screen-Time */}
+          {/* Card 1: Screen Time & Focus */}
           <article className="flex flex-col justify-between rounded-2xl border border-white/8 bg-[#15171E] p-5">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[12px] font-medium text-[#9CA3AF]">
                   <Shield size={15} className="text-[#E53935]" aria-hidden="true" />
-                  <span>Focus & Screen-Time Discipline</span>
+                  <span>Screen Time & Focus</span>
                 </div>
                 <button
                   type="button"
@@ -394,20 +390,20 @@ export function Step5Blueprint({
               </ul>
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-white/6 pt-3 font-mono-clock text-[11px] text-[#9CA3AF]">
-              <span>Applied daily cap: {state.focus.dailyBudgetMinutes}m</span>
+              <span>Daily limit: {state.focus.dailyBudgetMinutes}m</span>
               <span>
-                {state.focus.strictness === 'strict_zero_bypass' ? 'Strict Zero-Bypass' : 'Balanced'}
+                {state.focus.strictness === 'strict_zero_bypass' ? 'Strict Lock' : 'Balanced'}
               </span>
             </div>
           </article>
 
-          {/* Pillar 2: Fuel & Nutrition */}
+          {/* Card 2: Calories & Meals */}
           <article className="flex flex-col justify-between rounded-2xl border border-white/8 bg-[#15171E] p-5">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[12px] font-medium text-[#9CA3AF]">
                   <Flame size={15} className="text-[#E53935]" aria-hidden="true" />
-                  <span>Fuel & Nutrition Targets</span>
+                  <span>Calories & Meals</span>
                 </div>
                 <button
                   type="button"
@@ -439,7 +435,7 @@ export function Step5Blueprint({
             </div>
           </article>
 
-          {/* Pillar 3: Training & Push-Ups */}
+          {/* Card 3: Push-Ups & Workouts */}
           <article
             data-testid="blueprint-training-card"
             className="flex flex-col justify-between rounded-2xl border border-white/8 bg-[#15171E] p-5"
@@ -448,7 +444,7 @@ export function Step5Blueprint({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[12px] font-medium text-[#9CA3AF]">
                   <Dumbbell size={15} className="text-[#E53935]" aria-hidden="true" />
-                  <span>Training & Push-Ups Plan</span>
+                  <span>Push-Ups & Workouts</span>
                 </div>
                 <button
                   type="button"
@@ -489,13 +485,13 @@ export function Step5Blueprint({
             </div>
           </article>
 
-          {/* Pillar 4: Wardrobe & Daily Style */}
+          {/* Card 4: Daily Outfits */}
           <article className="flex flex-col justify-between rounded-2xl border border-white/8 bg-[#15171E] p-5">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-[12px] font-medium text-[#9CA3AF]">
                   <Shirt size={15} className="text-[#E53935]" aria-hidden="true" />
-                  <span>Wardrobe & Daily Style</span>
+                  <span>Daily Outfits</span>
                 </div>
                 <button
                   type="button"
@@ -527,11 +523,11 @@ export function Step5Blueprint({
           </article>
         </div>
 
-        {/* Cross-System Insight Highlight */}
+        {/* Daily Rhythm Highlight */}
         <div className="rounded-2xl border border-[#E53935]/35 bg-[#1C1F27] p-5">
           <div className="flex items-center gap-2 text-[12px] font-semibold text-[#F3F4F6]">
             <Sparkles size={15} className="text-[#E53935]" aria-hidden="true" />
-            <span>Unified Cross-System Insight · {toneLabel}</span>
+            <span>How Your Day Fits Together · {toneLabel}</span>
           </div>
           <p className="mt-2 text-[14px] leading-relaxed text-[#F3F4F6]">
             {blueprint.crossSystemInsight}
@@ -539,10 +535,10 @@ export function Step5Blueprint({
         </div>
       </div>
 
-      {/* ==================== 3. DIRECT ANDROID APK DOWNLOAD + 3-STEP INSTALL GUIDE ==================== */}
+      {/* ==================== 3. DIRECT ANDROID DOWNLOAD ==================== */}
       <AndroidDownloadGuide />
 
-      {/* ==================== 4. GOOGLE SYNC PREVIEW + PROFILE BACKUP ==================== */}
+      {/* ==================== 4. BACKUP & EXPORT ==================== */}
       <section
         data-testid="android-sync-panel"
         className="grid grid-cols-1 gap-4 lg:grid-cols-2"
@@ -558,19 +554,18 @@ export function Step5Blueprint({
               </div>
               <div>
                 <h3 className="text-[15px] font-semibold text-[#F3F4F6]">
-                  Google Account Sync & Backup (In-App)
+                  Google Backup (Optional)
                 </h3>
-                <div className="text-[11px] text-[#9CA3AF]">Optional · Private & Local-First</div>
+                <div className="text-[11px] text-[#9CA3AF]">Private · Saved on your phone first</div>
               </div>
             </div>
             <p className="mt-3 text-[13px] leading-relaxed text-[#9CA3AF]">
-              Inside the Android app, optionally sign in with Google to back up your favorites,
-              focus rules, nutrition targets, training split, and wardrobe across devices with zero
-              extra accounts.
+              Inside the Android app, you can sign in with Google to keep your favorites, limits,
+              meals, workouts, and closet backed up across phones.
             </p>
           </div>
           <div className="mt-4 flex items-center justify-between border-t border-white/8 pt-3 text-[12px] text-[#9CA3AF]">
-            <span>Available inside Redline Android Settings</span>
+            <span>Available in Redline Settings</span>
             <span className="font-mono-clock text-[11px] text-[#F3F4F6]">Android 12+</span>
           </div>
         </div>
@@ -653,19 +648,16 @@ export function Step5Blueprint({
         </div>
       </section>
 
-      {/* ==================== 5. INSTANT INTERACTIVE "ASK REDLINE" SANDBOX ==================== */}
+      {/* ==================== 5. ASK REDLINE ==================== */}
       <section
         data-testid="ask-redline-sandbox"
         className="rounded-2xl border border-white/8 bg-[#15171E] p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-[16px] font-semibold text-[#F3F4F6]">
-              Interactive Preview: Ask Redline
-            </h3>
+            <h3 className="text-[16px] font-semibold text-[#F3F4F6]">Ask Redline</h3>
             <p className="mt-0.5 text-[13px] text-[#9CA3AF]">
-              Test how Redline combines your daily screen cap, fuel targets, push-up plan, and owned
-              wardrobe instantaneously.
+              See how your daily limits, meals, push-ups, and closet work together.
             </p>
           </div>
           <span className="font-mono-clock text-[11px] text-[#9CA3AF]">Tone: {toneLabel}</span>
