@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Globe, Maximize2, Minimize2 } from 'lucide-react';
 import { useRedlineStore } from './core/data/store';
 import {
   getWallpaperBackground,
@@ -13,14 +13,12 @@ import {
   type ResolvedApp,
   type SettingsSection,
 } from './core/model/types';
-import { HomeScreen } from './feature/home/HomeScreen';
-import { HomeLongPressSheet } from './feature/home/HomeLongPressSheet';
-import { NotificationShade } from './feature/home/NotificationShade';
-import { AppDrawerScreen } from './feature/drawer/AppDrawerScreen';
-import { AppActionSheet } from './feature/drawer/AppActionSheet';
-import { RedlineSettingsScreen } from './feature/settings/RedlineSettingsScreen';
-import { ActiveAppScreen } from './feature/apps/ActiveAppScreen';
+import { useOnboardingStore } from './core/onboarding/onboardingStore';
+import { LauncherPhoneFrame } from './feature/launcher/LauncherPhoneFrame';
+import { OnboardingExperience } from './feature/onboarding/OnboardingExperience';
 import { WorkbenchPanel } from './components/WorkbenchPanel';
+
+type AppViewMode = 'onboarding' | 'launcher';
 
 export default function App() {
   const {
@@ -43,8 +41,19 @@ export default function App() {
     resetAllData,
   } = useRedlineStore();
 
+  const onboarding = useOnboardingStore();
+
   const { settings, folders } = state;
   const strings = STRINGS[settings.language];
+  const isHe = settings.language === 'he';
+
+  const [viewMode, setViewMode] = useState<AppViewMode>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'launcher') return 'launcher';
+    }
+    return 'onboarding';
+  });
 
   const [now, setNow] = useState<Date>(() => new Date());
   const [systemPrefersDark, setSystemPrefersDark] = useState<boolean>(() =>
@@ -78,7 +87,7 @@ export default function App() {
     }, 2200);
   }, []);
 
-  // Live 1-second clock ticker (pauses when tab is hidden, mirroring ON_RESUME battery discipline)
+  // Live 1-second clock ticker (pauses when tab is hidden)
   useEffect(() => {
     let intervalId: number | null = null;
     const startTicker = () => {
@@ -106,7 +115,6 @@ export default function App() {
     };
   }, []);
 
-  // Observe system color scheme changes
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = (e: MediaQueryListEvent) => setSystemPrefersDark(e.matches);
@@ -135,11 +143,19 @@ export default function App() {
     const html = document.documentElement;
     html.lang = settings.language;
     html.dir = settings.language === 'he' ? 'rtl' : 'ltr';
-    if (tokens.isDark) html.classList.add('dark');
+    if (viewMode === 'onboarding' || tokens.isDark) html.classList.add('dark');
     else html.classList.remove('dark');
-  }, [settings.language, tokens.isDark]);
+  }, [settings.language, tokens.isDark, viewMode]);
 
-  // Edge-to-Edge System Back Handler (never exits or flickers on Home!)
+  const handleGoHome = useCallback(() => {
+    setActiveAppLaunch(null);
+    setShadeOpen(false);
+    setLongPressOpen(false);
+    setActionAppKey(null);
+    setSearchQuery('');
+    setScreen('home');
+  }, []);
+
   const handleSystemBack = useCallback(() => {
     if (actionAppKey) {
       setActionAppKey(null);
@@ -173,7 +189,6 @@ export default function App() {
       }
       return;
     }
-    // Already on Home Screen: absorb cleanly with no exit or flicker
     showToast(strings.backOnHomeFeedback);
   }, [
     actionAppKey,
@@ -188,17 +203,20 @@ export default function App() {
     strings.backOnHomeFeedback,
   ]);
 
-  // Support physical Escape key as system Back
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && document.activeElement?.tagName !== 'INPUT') {
+      if (
+        viewMode === 'launcher' &&
+        e.key === 'Escape' &&
+        document.activeElement?.tagName !== 'INPUT'
+      ) {
         e.preventDefault();
         handleSystemBack();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleSystemBack]);
+  }, [handleSystemBack, viewMode]);
 
   const handleLaunchApp = useCallback(
     (app: ResolvedApp) => {
@@ -275,289 +293,241 @@ export default function App() {
       ? `rgba(13, 14, 18, ${settings.wallpaperDimAlpha})`
       : `rgba(250, 250, 250, ${settings.wallpaperDimAlpha})`;
 
+  const renderPhoneFrame = (compact: boolean) => (
+    <LauncherPhoneFrame
+      compact={compact}
+      now={now}
+      screen={screen}
+      settingsSection={settingsSection}
+      settingsReturnScreen={settingsReturnScreen}
+      searchQuery={searchQuery}
+      settings={settings}
+      tokens={tokens}
+      strings={strings}
+      wallpaperCss={wallpaperCss}
+      dimOverlayColor={dimOverlayColor}
+      resolvedApps={resolvedApps}
+      displayFavorites={displayFavorites}
+      favorites={favorites}
+      recentApps={recentApps}
+      folders={folders}
+      contacts={contacts}
+      leftShortcut={leftShortcut}
+      rightShortcut={rightShortcut}
+      actionApp={actionApp}
+      activeApp={activeApp}
+      activeAppInitialContact={activeAppLaunch?.initialContact}
+      activeAppInitialSearchQuery={activeAppLaunch?.initialSearchQuery}
+      longPressOpen={longPressOpen}
+      shadeOpen={shadeOpen}
+      toastMsg={toastMsg}
+      onSetScreen={setScreen}
+      onSetSettingsSection={setSettingsSection}
+      onSetSearchQuery={setSearchQuery}
+      onSetLongPressOpen={setLongPressOpen}
+      onSetShadeOpen={setShadeOpen}
+      onSetActionAppKey={setActionAppKey}
+      onCloseActiveApp={() => setActiveAppLaunch(null)}
+      onGoHome={handleGoHome}
+      onLaunchApp={handleLaunchApp}
+      onCallContact={handleCallContact}
+      onWebSearch={handleWebSearch}
+      onClockTap={handleClockTap}
+      onDateTap={handleDateTap}
+      onOpenSettings={openSettings}
+      onUpdateSettings={updateSettings}
+      onToggleFavorite={toggleFavorite}
+      onReorderFavorite={reorderFavorite}
+      onRenameApp={renameApp}
+      onSetDailyLimit={setDailyLimit}
+      onAssignFolder={assignAppToFolder}
+      onUninstallApp={uninstallApp}
+      onCreateFolder={createFolder}
+      onDeleteFolder={deleteFolder}
+    />
+  );
+
   return (
     <div
-      className="flex min-h-[100dvh] w-full items-center justify-center transition-colors duration-200"
+      className="flex min-h-[100dvh] w-full flex-col transition-colors duration-200"
       style={{
-        backgroundColor: tokens.isAmoled
-          ? '#000000'
-          : tokens.isDark
-            ? '#08090C'
-            : '#ECEEF2',
-        color: tokens.textPrimary,
+        backgroundColor:
+          viewMode === 'onboarding'
+            ? '#0D0E12'
+            : tokens.isAmoled
+              ? '#000000'
+              : tokens.isDark
+                ? '#08090C'
+                : '#ECEEF2',
+        color: viewMode === 'onboarding' ? '#F3F4F6' : tokens.textPrimary,
       }}
     >
-      {/* Desktop Focus Toggle (top-end corner on lg+ screens only) */}
-      <button
-        type="button"
-        onClick={() => setFocusPhoneOnly((v) => !v)}
-        className="fixed end-5 top-5 z-30 hidden lg:flex min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-[12px] font-medium transition-colors"
-        style={{
-          backgroundColor: tokens.surfaceBg,
-          border: `1px solid ${tokens.borderSubtle}`,
-          color: tokens.textSecondary,
-        }}
-      >
-        {focusPhoneOnly ? (
-          <>
-            <Minimize2 size={14} aria-hidden="true" />
-            <span>{strings.showInspector}</span>
-          </>
-        ) : (
-          <>
-            <Maximize2 size={14} aria-hidden="true" />
-            <span>{strings.focusPhoneView}</span>
-          </>
-        )}
-      </button>
+      {/* Clean 3-Zone Top Header */}
+      <header className="sticky top-0 z-30 border-b border-white/8 bg-[#0D0E12]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-[57px] w-full max-w-6xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-5 lg:px-8">
+          {/* Zone 1: Brand Wordmark */}
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('onboarding');
+              onboarding.setStep(0);
+            }}
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap text-start"
+          >
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E53935]"
+              aria-hidden="true"
+            />
+            <span className="font-mono-clock text-[13px] font-bold tracking-tight text-[#F3F4F6] sm:text-[14px]">
+              REDLINE 2.0
+            </span>
+          </button>
 
-      <main className="flex w-full items-center justify-center gap-12 lg:max-w-[1160px] lg:px-8 lg:py-6">
-        {/* ================= PRIMARY STAGE: REDLINE 2.0 LAUNCHER VIEWPORT ================= */}
-        <div
-          data-testid="launcher-viewport"
-          data-amoled={tokens.isAmoled ? 'true' : 'false'}
-          data-screen={screen}
-          className="relative h-[100dvh] w-full overflow-hidden lg:h-[820px] lg:w-[392px] lg:shrink-0 lg:rounded-[40px] lg:shadow-2xl"
-          style={{
-            background: tokens.isAmoled ? '#000000' : wallpaperCss,
-            border: tokens.isDark
-              ? '1px solid rgba(255,255,255,0.10)'
-              : '1px solid rgba(17,19,24,0.12)',
-          }}
-        >
-          {/* Configurable Wallpaper Dim Overlay (0%–95%, overridden to pure #000000 in AMOLED Battery Saver) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 transition-colors duration-200"
-            style={{ backgroundColor: dimOverlayColor }}
+          {/* Zone 2: Minimal View Navigation */}
+          <nav
+            aria-label={isHe ? 'ניווט ראשי' : 'Primary Navigation'}
+            className="flex shrink-0 items-center gap-0.5 rounded-xl border border-white/8 bg-[#15171E] p-1 sm:gap-1"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode('onboarding')}
+              data-testid="nav-onboarding-tab"
+              className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
+                viewMode === 'onboarding'
+                  ? 'bg-[#1C1F27] text-[#F3F4F6]'
+                  : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
+              }`}
+            >
+              {isHe ? 'התאמה אישית' : 'Personal Setup'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('launcher')}
+              data-testid="nav-launcher-tab"
+              className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
+                viewMode === 'launcher'
+                  ? 'bg-[#1C1F27] text-[#F3F4F6]'
+                  : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
+              }`}
+            >
+              {isHe ? 'לאנצ׳ר' : 'Launcher'}
+            </button>
+          </nav>
+
+          {/* Zone 3: Compact Language Toggle */}
+          <button
+            type="button"
+            onClick={() =>
+              updateSettings({ language: settings.language === 'he' ? 'en' : 'he' })
+            }
+            data-testid="language-toggle-btn"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-[#15171E] px-2.5 text-[11px] font-medium text-[#F3F4F6] transition-colors hover:border-white/20 sm:px-3 sm:text-[12px]"
+          >
+            <Globe size={13} className="shrink-0 text-[#9CA3AF]" aria-hidden="true" />
+            <span>{isHe ? 'EN' : 'עברית'}</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      {viewMode === 'onboarding' ? (
+        <main className="flex flex-1 flex-col">
+          <OnboardingExperience
+            language={settings.language}
+            state={onboarding.state}
+            phonePreview={renderPhoneFrame(true)}
+            onSetStep={onboarding.setStep}
+            onUpdateFocus={onboarding.updateFocus}
+            onToggleBlockedApp={onboarding.toggleBlockedApp}
+            onUpdateNutrition={onboarding.updateNutrition}
+            onUpdateWardrobe={onboarding.updateWardrobe}
+            onUpdateAiConfig={onboarding.updateAiConfig}
+            onResetOnboarding={onboarding.resetOnboarding}
+            onOpenFullLauncher={() => setViewMode('launcher')}
           />
-
-          {/* Active Launcher Screen */}
-          <div className="relative z-10 flex h-full w-full flex-col">
-            {activeApp ? (
-              <ActiveAppScreen
-                app={activeApp}
-                now={now}
-                language={settings.language}
-                batterySaverEnabled={settings.batterySaverEnabled}
-                showStatusBar={settings.showStatusBar}
-                tokens={tokens}
-                strings={strings}
-                initialContact={activeAppLaunch?.initialContact}
-                initialSearchQuery={activeAppLaunch?.initialSearchQuery}
-                onBack={() => setActiveAppLaunch(null)}
-                onGoHome={() => {
-                  setActiveAppLaunch(null);
-                  setSearchQuery('');
-                  setScreen('home');
-                }}
-                onOpenNotificationShade={() => setShadeOpen(true)}
-              />
+        </main>
+      ) : (
+        <main className="relative flex flex-1 items-center justify-center px-0 py-0 lg:px-8 lg:py-6">
+          {/* Desktop Focus Toggle */}
+          <button
+            type="button"
+            onClick={() => setFocusPhoneOnly((v) => !v)}
+            className="fixed end-5 bottom-5 z-30 hidden min-h-[40px] items-center gap-2 rounded-xl px-3.5 py-2 text-[12px] font-medium transition-colors lg:flex"
+            style={{
+              backgroundColor: tokens.surfaceBg,
+              border: `1px solid ${tokens.borderSubtle}`,
+              color: tokens.textSecondary,
+            }}
+          >
+            {focusPhoneOnly ? (
+              <>
+                <Minimize2 size={14} aria-hidden="true" />
+                <span>{strings.showInspector}</span>
+              </>
             ) : (
               <>
-                {screen === 'home' && (
-                  <HomeScreen
-                    now={now}
-                    settings={settings}
-                    tokens={tokens}
-                    strings={strings}
-                    favorites={displayFavorites}
-                    leftShortcut={leftShortcut}
-                    rightShortcut={rightShortcut}
-                    onOpenDrawer={() => setScreen('drawer')}
-                    onOpenNotificationShade={() => setShadeOpen(true)}
-                    onOpenLongPressMenu={() => setLongPressOpen(true)}
-                    onLaunchApp={handleLaunchApp}
-                    onOpenAppActionSheet={(app) => setActionAppKey(app.appKey)}
-                    onClockTap={handleClockTap}
-                    onDateTap={handleDateTap}
-                  />
-                )}
-
-                {screen === 'drawer' && (
-                  <AppDrawerScreen
-                    query={searchQuery}
-                    onQueryChange={setSearchQuery}
-                    settings={settings}
-                    tokens={tokens}
-                    strings={strings}
-                    apps={resolvedApps}
-                    recentApps={recentApps}
-                    folders={folders}
-                    contacts={contacts}
-                    onClose={() => {
-                      setSearchQuery('');
-                      setScreen('home');
-                    }}
-                    onLaunchApp={handleLaunchApp}
-                    onOpenAppActionSheet={(app) => setActionAppKey(app.appKey)}
-                    onOpenSettings={() => openSettings('overview', 'drawer')}
-                    onCallContact={handleCallContact}
-                    onWebSearch={handleWebSearch}
-                    onGrantContactsPermission={() =>
-                      updateSettings({ contactsPermissionGranted: true })
-                    }
-                  />
-                )}
-
-                {screen === 'settings' && (
-                  <RedlineSettingsScreen
-                    section={settingsSection}
-                    onSectionChange={setSettingsSection}
-                    settings={settings}
-                    tokens={tokens}
-                    strings={strings}
-                    apps={resolvedApps}
-                    favorites={favorites}
-                    folders={folders}
-                    onUpdateSettings={updateSettings}
-                    onToggleFavorite={toggleFavorite}
-                    onReorderFavorite={reorderFavorite}
-                    onCreateFolder={createFolder}
-                    onDeleteFolder={deleteFolder}
-                    onClose={() => setScreen(settingsReturnScreen)}
-                  />
-                )}
+                <Maximize2 size={14} aria-hidden="true" />
+                <span>{strings.focusPhoneView}</span>
               </>
             )}
+          </button>
 
-            {/* Interactive Edge-to-Edge Gesture Navigation Pill (tap returns to Home) */}
-            <div className="pointer-events-none absolute bottom-1 inset-x-0 z-20 flex justify-center">
-              <button
-                type="button"
-                onClick={() => {
+          <div className="flex w-full items-center justify-center gap-12 lg:max-w-[1160px] lg:items-start">
+            <div className="w-full lg:sticky lg:top-[81px] lg:w-auto lg:shrink-0">
+              {renderPhoneFrame(false)}
+            </div>
+
+            {!focusPhoneOnly && (
+              <WorkbenchPanel
+                settings={settings}
+                tokens={tokens}
+                strings={strings}
+                favorites={favorites}
+                apps={resolvedApps}
+                folders={folders}
+                onUpdateSettings={updateSettings}
+                onQuickSearch={(q) => {
                   setActiveAppLaunch(null);
                   setShadeOpen(false);
                   setLongPressOpen(false);
                   setActionAppKey(null);
-                  setSearchQuery('');
+                  setScreen('drawer');
+                  setSearchQuery(q);
+                }}
+                onTriggerSwipeUp={() => {
+                  setActiveAppLaunch(null);
+                  setShadeOpen(false);
+                  setLongPressOpen(false);
+                  if (settings.swipeUpAction !== 'none') {
+                    setScreen('drawer');
+                  }
+                }}
+                onTriggerSwipeDown={() => {
+                  if (settings.swipeDownAction === 'notification_shade') {
+                    setShadeOpen(true);
+                  }
+                }}
+                onTriggerLongPress={() => {
+                  setActiveAppLaunch(null);
                   setScreen('home');
+                  setLongPressOpen(true);
                 }}
-                aria-label={settings.language === 'he' ? 'מסך הבית' : 'Home'}
-                className="pointer-events-auto flex h-4 w-32 items-center justify-center rounded-full"
-              >
-                <span
-                  className="h-1 w-24 rounded-full opacity-30 transition-opacity hover:opacity-60"
-                  style={{ backgroundColor: tokens.textPrimary }}
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
+                onTriggerBack={handleSystemBack}
+                onResetAll={() => {
+                  resetAllData();
+                  setActiveAppLaunch(null);
+                  setReadNotificationKeys({});
+                  setScreen('home');
+                  setSearchQuery('');
+                  setShadeOpen(false);
+                  setLongPressOpen(false);
+                  setActionAppKey(null);
+                }}
+              />
+            )}
           </div>
-
-          {/* Home Empty-Space Long-Press Bottom Sheet */}
-          <HomeLongPressSheet
-            open={longPressOpen}
-            zenMode={settings.zenMode}
-            tokens={tokens}
-            strings={strings}
-            onClose={() => setLongPressOpen(false)}
-            onToggleZenMode={() => updateSettings({ zenMode: !settings.zenMode })}
-            onEditFavorites={() => openSettings('favorites', 'home')}
-            onOpenAppearance={() => openSettings('appearance', 'home')}
-            onOpenSettings={() => openSettings('overview', 'home')}
-          />
-
-          {/* Swipe-Down Notification Shade Overlay */}
-          <NotificationShade
-            open={shadeOpen}
-            now={now}
-            batterySaverEnabled={settings.batterySaverEnabled}
-            tokens={tokens}
-            strings={strings}
-            onToggleBatterySaver={() =>
-              updateSettings({ batterySaverEnabled: !settings.batterySaverEnabled })
-            }
-            onClose={() => setShadeOpen(false)}
-          />
-
-          {/* App Long-Press Action Sheet */}
-          <AppActionSheet
-            app={actionApp}
-            folders={folders}
-            favoritesCount={favorites.length}
-            tokens={tokens}
-            strings={strings}
-            onClose={() => setActionAppKey(null)}
-            onToggleFavorite={toggleFavorite}
-            onRenameApp={renameApp}
-            onSetDailyLimit={setDailyLimit}
-            onAssignFolder={assignAppToFolder}
-            onUninstall={uninstallApp}
-          />
-
-          {/* Minimal Transient Action Feedback Toast */}
-          {toastMsg && (
-            <div
-              role="status"
-              aria-live="polite"
-              data-testid="launcher-toast"
-              className="pointer-events-none absolute inset-x-6 top-12 z-50 flex justify-center"
-            >
-              <div
-                className="rounded-2xl px-4 py-2 text-center text-[13px] font-medium shadow-lg"
-                style={{
-                  backgroundColor: tokens.surfaceElevated,
-                  border: `1px solid ${tokens.borderSubtle}`,
-                  color: tokens.textPrimary,
-                }}
-              >
-                {toastMsg}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ================= DESKTOP COMPANION INSPECTOR (lg+ only) ================= */}
-        {!focusPhoneOnly && (
-          <WorkbenchPanel
-            settings={settings}
-            tokens={tokens}
-            strings={strings}
-            favorites={favorites}
-            apps={resolvedApps}
-            folders={folders}
-            onUpdateSettings={updateSettings}
-            onQuickSearch={(q) => {
-              setActiveAppLaunch(null);
-              setShadeOpen(false);
-              setLongPressOpen(false);
-              setActionAppKey(null);
-              setScreen('drawer');
-              setSearchQuery(q);
-            }}
-            onTriggerSwipeUp={() => {
-              setActiveAppLaunch(null);
-              setShadeOpen(false);
-              setLongPressOpen(false);
-              if (settings.swipeUpAction !== 'none') {
-                setScreen('drawer');
-              }
-            }}
-            onTriggerSwipeDown={() => {
-              if (settings.swipeDownAction === 'notification_shade') {
-                setShadeOpen(true);
-              }
-            }}
-            onTriggerLongPress={() => {
-              setActiveAppLaunch(null);
-              setScreen('home');
-              setLongPressOpen(true);
-            }}
-            onTriggerBack={handleSystemBack}
-            onResetAll={() => {
-              resetAllData();
-              setActiveAppLaunch(null);
-              setReadNotificationKeys({});
-              setScreen('home');
-              setSearchQuery('');
-              setShadeOpen(false);
-              setLongPressOpen(false);
-              setActionAppKey(null);
-            }}
-          />
-        )}
-      </main>
+        </main>
+      )}
     </div>
   );
 }
