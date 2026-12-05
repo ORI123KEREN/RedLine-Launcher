@@ -17,7 +17,7 @@ import {
   SEED_INSTALLED_APPS,
 } from './seedData';
 
-const STORAGE_KEY = 'redline_launcher_stage1_db_v1';
+const STORAGE_KEY = 'redline_launcher_stage1_db_v2';
 
 export interface RedlinePersistedState {
   installedApps: InstalledApp[];

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronUp, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import type { ResolvedThemeTokens } from '../../core/designsystem/theme';
 import type { RedlineStrings } from '../../core/i18n/strings';
 import type { LauncherSettings, ResolvedApp } from '../../core/model/types';
@@ -169,7 +169,7 @@ export function HomeScreen({
           <div className="h-4" aria-hidden="true" />
         )}
 
-        <div className="flex flex-col items-start px-6 pt-8">
+        <div className="flex flex-col items-start px-6 pt-13">
           <button
             type="button"
             onClick={onClockTap}
@@ -180,48 +180,58 @@ export function HomeScreen({
             <div
               data-testid="home-clock"
               dir="ltr"
-              className="font-mono-clock flex items-baseline text-[44px] leading-none font-medium tracking-[-0.04em]"
-              style={{ color: tokens.textPrimary }}
+              className="font-mono-clock flex items-baseline text-[44px] leading-none font-medium tracking-[-0.03em]"
+              style={{
+                color: tokens.textPrimary,
+                fontFeatureSettings: '"tnum" 1',
+              }}
             >
               <span>{hh}</span>
-              <span className="-mx-0.5 opacity-45">:</span>
+              <span className="px-0.5 font-normal opacity-45">:</span>
               <span>{mm}</span>
-              <span className="-mx-0.5 opacity-45">:</span>
-              <span className="text-[30px] font-normal opacity-75">{ss}</span>
+              <span
+                className="ms-1.5 inline-flex items-baseline text-[26px] font-normal tracking-normal"
+                style={{ color: tokens.textSecondary }}
+              >
+                <span className="me-0.5 opacity-60">:</span>
+                <span>{ss}</span>
+              </span>
             </div>
           </button>
 
           <button
             type="button"
             onClick={onDateTap}
-            className="mt-2 rounded-lg px-1 -mx-1 py-0.5 text-[15px] font-normal tracking-tight transition-opacity hover:opacity-80 focus-visible:outline-2"
+            className="mt-2.5 rounded-lg px-1 -mx-1 py-0.5 text-[15px] font-normal tracking-tight transition-opacity hover:opacity-80 focus-visible:outline-2"
             style={{ color: tokens.textSecondary, outlineColor: tokens.accentColor }}
           >
             {formattedDate}
           </button>
 
-          {/* Optional Thin 2dp Screen-Time Bar (hidden by default; 0% Stage 1 placeholder) */}
+          {/* Thin 2dp Screen-Time Bar: silent visual anchor (quiet gray under 80%, accent near limit, zero text/numbers) */}
           {settings.showScreenTimeBar && (
-            <div className="mt-3.5 w-full max-w-[220px]" data-testid="screen-time-bar">
+            <div
+              className="mt-4 w-[184px]"
+              data-testid="screen-time-bar"
+              aria-hidden="true"
+            >
               <div
                 className="h-[2px] w-full overflow-hidden rounded-full"
                 style={{
                   backgroundColor: tokens.isDark
-                    ? 'rgba(255,255,255,0.12)'
-                    : 'rgba(17,19,24,0.12)',
+                    ? 'rgba(255,255,255,0.08)'
+                    : 'rgba(17,19,24,0.08)',
                 }}
               >
                 <div
-                  className="h-full w-0 rounded-full"
-                  style={{ backgroundColor: tokens.accentColor }}
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: '32%',
+                    backgroundColor: tokens.isDark
+                      ? 'rgba(243,244,246,0.34)'
+                      : 'rgba(17,19,24,0.30)',
+                  }}
                 />
-              </div>
-              <div
-                className="mt-1.5 flex items-center justify-between text-[11px]"
-                style={{ color: tokens.textMuted }}
-              >
-                <span>{strings.screenTimePlaceholder}</span>
-                <span className="font-mono-clock">0%</span>
               </div>
             </div>
           )}
@@ -234,12 +244,12 @@ export function HomeScreen({
         data-testid="home-breathing-space"
       />
 
-      {/* Bottom Section (Thumb Zone): Favorites Grid (hidden in Zen Mode) + Corner Shortcuts + Fixed Search Bar */}
-      <div className="flex flex-col px-5 pb-5">
+      {/* Bottom Section (Thumb Zone): Clean Favorites Grid (hidden in Zen Mode) + Unified Pill Search & Corner Shortcuts Row */}
+      <div className="flex flex-col px-5 pb-6">
         {!settings.zenMode && favorites.length > 0 && (
           <div
             data-testid="favorites-grid"
-            className="mb-5 grid grid-cols-2 gap-x-3 gap-y-1.5"
+            className="mb-5 grid grid-cols-2 gap-x-3 gap-y-2"
           >
             {favorites.map((app) => (
               <button
@@ -270,28 +280,25 @@ export function HomeScreen({
                     appLongPressTimerRef.current = null;
                   }
                 }}
-                className="group flex min-h-[46px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-start transition-colors active:scale-[0.98]"
+                className="group flex min-h-[46px] items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-start transition-colors active:scale-[0.98]"
                 style={{
                   backgroundColor: tokens.isDark
-                    ? 'rgba(255,255,255,0.035)'
-                    : 'rgba(17,19,24,0.035)',
-                  border: `1px solid ${tokens.borderSubtle}`,
+                    ? 'rgba(255,255,255,0.025)'
+                    : 'rgba(17,19,24,0.025)',
+                  border: tokens.isDark
+                    ? '0.5px solid rgba(255,255,255,0.06)'
+                    : '0.5px solid rgba(17,19,24,0.07)',
                   color: tokens.textPrimary,
                 }}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                    style={{
-                      backgroundColor: tokens.isDark
-                        ? 'rgba(255,255,255,0.06)'
-                        : 'rgba(17,19,24,0.06)',
-                      color: tokens.textPrimary,
-                    }}
+                    className="flex shrink-0 items-center justify-center opacity-85"
+                    style={{ color: tokens.textPrimary }}
                   >
                     <AppIcon
                       iconKey={app.iconKey}
-                      size={15}
+                      size={17}
                       isWorkProfile={app.isWorkProfile}
                     />
                   </span>
@@ -300,12 +307,15 @@ export function HomeScreen({
                   </span>
                 </span>
 
-                {/* Reserved 6dp Redline Accent Notification Dot slot (Stage 3 hook) */}
-                <span className="flex h-2 w-2 shrink-0 items-center justify-center">
+                {/* 6dp Redline Accent Notification Dot with subtle 2dp 20% halo */}
+                <span className="flex h-3 w-3 shrink-0 items-center justify-center">
                   {app.hasNotificationDot && !app.config.isMutedNotification && (
                     <span
                       className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: tokens.accentColor }}
+                      style={{
+                        backgroundColor: tokens.accentColor,
+                        boxShadow: `0 0 0 2.5px ${tokens.accentColor}33`,
+                      }}
                       aria-hidden="true"
                     />
                   )}
@@ -315,77 +325,63 @@ export function HomeScreen({
           </div>
         )}
 
-        {/* 2 Customizable Corner Shortcuts + Minimal Swipe-Up Affordance */}
-        <div className="mb-3 flex items-center justify-between px-1">
-          <div className="min-w-[44px]">
-            {leftShortcut && (
-              <button
-                type="button"
-                onClick={() => onLaunchApp(leftShortcut)}
-                aria-label={leftShortcut.displayLabel}
-                title={leftShortcut.displayLabel}
-                className="flex h-11 w-11 items-center justify-center rounded-full transition-colors active:scale-95"
-                style={{
-                  backgroundColor: tokens.isDark
-                    ? 'rgba(255,255,255,0.06)'
-                    : 'rgba(17,19,24,0.06)',
-                  border: `1px solid ${tokens.borderSubtle}`,
-                  color: tokens.textPrimary,
-                }}
-              >
-                <AppIcon iconKey={leftShortcut.iconKey} size={18} />
-              </button>
-            )}
-          </div>
+        {/* Unified Bottom Dock Row: (Corner Shortcut)  [ Pill Search... ]  (Corner Shortcut) */}
+        <div className="flex items-center gap-2.5">
+          {leftShortcut && (
+            <button
+              type="button"
+              onClick={() => onLaunchApp(leftShortcut)}
+              aria-label={leftShortcut.displayLabel}
+              title={leftShortcut.displayLabel}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95"
+              style={{
+                backgroundColor: tokens.surfaceBg,
+                border: tokens.isDark
+                  ? '0.5px solid rgba(255,255,255,0.08)'
+                  : '0.5px solid rgba(17,19,24,0.09)',
+                color: tokens.textPrimary,
+              }}
+            >
+              <AppIcon iconKey={leftShortcut.iconKey} size={18} />
+            </button>
+          )}
 
           <button
             type="button"
             onClick={onOpenDrawer}
-            aria-label={strings.swipeUpHint}
-            className="flex h-9 items-center gap-1 rounded-full px-3 text-[11px] font-medium transition-opacity hover:opacity-90"
-            style={{ color: tokens.textMuted }}
+            data-testid="home-search-bar"
+            className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 text-start transition-colors active:scale-[0.99]"
+            style={{
+              backgroundColor: tokens.surfaceBg,
+              border: tokens.isDark
+                ? '0.5px solid rgba(255,255,255,0.08)'
+                : '0.5px solid rgba(17,19,24,0.09)',
+              color: tokens.textSecondary,
+            }}
           >
-            <ChevronUp size={15} strokeWidth={2} aria-hidden="true" />
-            <span className="whitespace-nowrap">{strings.allApps}</span>
+            <Search size={16} strokeWidth={1.85} className="shrink-0 opacity-75" aria-hidden="true" />
+            <span className="truncate text-[14px]">{strings.searchAppsHint}</span>
           </button>
 
-          <div className="min-w-[44px] flex justify-end">
-            {rightShortcut && (
-              <button
-                type="button"
-                onClick={() => onLaunchApp(rightShortcut)}
-                aria-label={rightShortcut.displayLabel}
-                title={rightShortcut.displayLabel}
-                className="flex h-11 w-11 items-center justify-center rounded-full transition-colors active:scale-95"
-                style={{
-                  backgroundColor: tokens.isDark
-                    ? 'rgba(255,255,255,0.06)'
-                    : 'rgba(17,19,24,0.06)',
-                  border: `1px solid ${tokens.borderSubtle}`,
-                  color: tokens.textPrimary,
-                }}
-              >
-                <AppIcon iconKey={rightShortcut.iconKey} size={18} />
-              </button>
-            )}
-          </div>
+          {rightShortcut && (
+            <button
+              type="button"
+              onClick={() => onLaunchApp(rightShortcut)}
+              aria-label={rightShortcut.displayLabel}
+              title={rightShortcut.displayLabel}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95"
+              style={{
+                backgroundColor: tokens.surfaceBg,
+                border: tokens.isDark
+                  ? '0.5px solid rgba(255,255,255,0.08)'
+                  : '0.5px solid rgba(17,19,24,0.09)',
+                color: tokens.textPrimary,
+              }}
+            >
+              <AppIcon iconKey={rightShortcut.iconKey} size={18} />
+            </button>
+          )}
         </div>
-
-        {/* Fixed Minimal Bottom Search Bar */}
-        <button
-          type="button"
-          onClick={onOpenDrawer}
-          data-testid="home-search-bar"
-          className="flex h-12 w-full items-center gap-3 rounded-2xl px-4 text-start transition-colors active:scale-[0.99]"
-          style={{
-            backgroundColor: tokens.surfaceBg,
-            border: `1px solid ${tokens.borderSubtle}`,
-            color: tokens.textSecondary,
-          }}
-        >
-          <Search size={17} strokeWidth={1.85} aria-hidden="true" />
-          <span className="truncate text-[14px]">{strings.searchAppsHint}</span>
-        </button>
       </div>
     </div>
   );

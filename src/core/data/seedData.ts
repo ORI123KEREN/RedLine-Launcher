@@ -344,7 +344,7 @@ export const INITIAL_SETTINGS: LauncherSettings = {
   wallpaperId: 'obsidian_mesh',
   wallpaperDimAlpha: 0.75,
   showStatusBar: true,
-  showScreenTimeBar: false,
+  showScreenTimeBar: true,
   zenMode: false,
   isDefaultLauncher: true,
   contactsPermissionGranted: true,

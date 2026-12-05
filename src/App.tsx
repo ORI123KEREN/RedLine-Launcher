@@ -6,11 +6,12 @@ import {
   resolveThemeTokens,
 } from './core/designsystem/theme';
 import { STRINGS } from './core/i18n/strings';
-import type {
-  ContactItem,
-  LauncherScreen,
-  ResolvedApp,
-  SettingsSection,
+import {
+  makeAppKey,
+  type ContactItem,
+  type LauncherScreen,
+  type ResolvedApp,
+  type SettingsSection,
 } from './core/model/types';
 import { HomeScreen } from './feature/home/HomeScreen';
 import { HomeLongPressSheet } from './feature/home/HomeLongPressSheet';
@@ -18,6 +19,7 @@ import { NotificationShade } from './feature/home/NotificationShade';
 import { AppDrawerScreen } from './feature/drawer/AppDrawerScreen';
 import { AppActionSheet } from './feature/drawer/AppActionSheet';
 import { RedlineSettingsScreen } from './feature/settings/RedlineSettingsScreen';
+import { ActiveAppScreen } from './feature/apps/ActiveAppScreen';
 import { WorkbenchPanel } from './components/WorkbenchPanel';
 
 export default function App() {
@@ -57,6 +59,12 @@ export default function App() {
   const [longPressOpen, setLongPressOpen] = useState(false);
   const [shadeOpen, setShadeOpen] = useState(false);
   const [actionAppKey, setActionAppKey] = useState<string | null>(null);
+  const [activeAppLaunch, setActiveAppLaunch] = useState<{
+    appKey: string;
+    initialContact?: ContactItem;
+    initialSearchQuery?: string;
+  } | null>(null);
+  const [readNotificationKeys, setReadNotificationKeys] = useState<Record<string, boolean>>({});
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [focusPhoneOnly, setFocusPhoneOnly] = useState(false);
 
@@ -145,6 +153,10 @@ export default function App() {
       setLongPressOpen(false);
       return;
     }
+    if (activeAppLaunch) {
+      setActiveAppLaunch(null);
+      return;
+    }
     if (screen === 'settings') {
       if (settingsSection !== 'overview') {
         setSettingsSection('overview');
@@ -167,6 +179,7 @@ export default function App() {
     actionAppKey,
     shadeOpen,
     longPressOpen,
+    activeAppLaunch,
     screen,
     settingsSection,
     settingsReturnScreen,
@@ -190,32 +203,60 @@ export default function App() {
   const handleLaunchApp = useCallback(
     (app: ResolvedApp) => {
       recordAppLaunch(app.appKey);
-      showToast(strings.launchedFeedback(app.displayLabel));
+      setReadNotificationKeys((prev) => ({ ...prev, [app.appKey]: true }));
+      setLongPressOpen(false);
+      setActionAppKey(null);
+      setActiveAppLaunch({ appKey: app.appKey });
     },
-    [recordAppLaunch, showToast, strings]
+    [recordAppLaunch]
   );
 
   const handleCallContact = useCallback(
     (contact: ContactItem) => {
-      showToast(strings.callingFeedback(contact.name));
+      const dialerKey = makeAppKey('com.google.android.dialer', 0);
+      recordAppLaunch(dialerKey);
+      setActiveAppLaunch({ appKey: dialerKey, initialContact: contact });
     },
-    [showToast, strings]
+    [recordAppLaunch]
   );
 
   const handleWebSearch = useCallback(
     (q: string) => {
-      showToast(strings.webSearchFeedback(q));
+      const chromeKey = makeAppKey('com.android.chrome', 0);
+      recordAppLaunch(chromeKey);
+      setActiveAppLaunch({ appKey: chromeKey, initialSearchQuery: q });
     },
-    [showToast, strings]
+    [recordAppLaunch]
   );
+
+  const handleClockTap = useCallback(() => {
+    const clockKey = makeAppKey('com.google.android.deskclock', 0);
+    recordAppLaunch(clockKey);
+    setActiveAppLaunch({ appKey: clockKey });
+  }, [recordAppLaunch]);
+
+  const handleDateTap = useCallback(() => {
+    const calendarKey = makeAppKey('com.google.android.calendar', 0);
+    recordAppLaunch(calendarKey);
+    setActiveAppLaunch({ appKey: calendarKey });
+  }, [recordAppLaunch]);
 
   const openSettings = useCallback(
     (targetSection: SettingsSection = 'overview', from: 'home' | 'drawer' = 'home') => {
+      setActiveAppLaunch(null);
       setSettingsReturnScreen(from);
       setSettingsSection(targetSection);
       setScreen('settings');
     },
     []
+  );
+
+  const displayFavorites = useMemo(
+    () =>
+      favorites.map((app) =>
+        readNotificationKeys[app.appKey] ? { ...app, hasNotificationDot: false } : app
+      ),
+    [favorites, readNotificationKeys]
   );
 
   const leftShortcut = settings.leftCornerShortcutKey
@@ -225,6 +266,7 @@ export default function App() {
     ? appsByKey.get(settings.rightCornerShortcutKey) ?? null
     : null;
   const actionApp = actionAppKey ? appsByKey.get(actionAppKey) ?? null : null;
+  const activeApp = activeAppLaunch ? appsByKey.get(activeAppLaunch.appKey) ?? null : null;
 
   const wallpaperCss = getWallpaperBackground(settings.wallpaperId, tokens.isDark);
   const dimOverlayColor = tokens.isAmoled
@@ -292,77 +334,114 @@ export default function App() {
 
           {/* Active Launcher Screen */}
           <div className="relative z-10 flex h-full w-full flex-col">
-            {screen === 'home' && (
-              <HomeScreen
+            {activeApp ? (
+              <ActiveAppScreen
+                app={activeApp}
                 now={now}
-                settings={settings}
+                language={settings.language}
+                batterySaverEnabled={settings.batterySaverEnabled}
+                showStatusBar={settings.showStatusBar}
                 tokens={tokens}
                 strings={strings}
-                favorites={favorites}
-                leftShortcut={leftShortcut}
-                rightShortcut={rightShortcut}
-                onOpenDrawer={() => setScreen('drawer')}
-                onOpenNotificationShade={() => setShadeOpen(true)}
-                onOpenLongPressMenu={() => setLongPressOpen(true)}
-                onLaunchApp={handleLaunchApp}
-                onOpenAppActionSheet={(app) => setActionAppKey(app.appKey)}
-                onClockTap={() => showToast(strings.clockLaunchFeedback)}
-                onDateTap={() => showToast(strings.calendarLaunchFeedback)}
-              />
-            )}
-
-            {screen === 'drawer' && (
-              <AppDrawerScreen
-                query={searchQuery}
-                onQueryChange={setSearchQuery}
-                settings={settings}
-                tokens={tokens}
-                strings={strings}
-                apps={resolvedApps}
-                recentApps={recentApps}
-                folders={folders}
-                contacts={contacts}
-                onClose={() => {
+                initialContact={activeAppLaunch?.initialContact}
+                initialSearchQuery={activeAppLaunch?.initialSearchQuery}
+                onBack={() => setActiveAppLaunch(null)}
+                onGoHome={() => {
+                  setActiveAppLaunch(null);
                   setSearchQuery('');
                   setScreen('home');
                 }}
-                onLaunchApp={handleLaunchApp}
-                onOpenAppActionSheet={(app) => setActionAppKey(app.appKey)}
-                onOpenSettings={() => openSettings('overview', 'drawer')}
-                onCallContact={handleCallContact}
-                onWebSearch={handleWebSearch}
-                onGrantContactsPermission={() =>
-                  updateSettings({ contactsPermissionGranted: true })
-                }
+                onOpenNotificationShade={() => setShadeOpen(true)}
               />
+            ) : (
+              <>
+                {screen === 'home' && (
+                  <HomeScreen
+                    now={now}
+                    settings={settings}
+                    tokens={tokens}
+                    strings={strings}
+                    favorites={displayFavorites}
+                    leftShortcut={leftShortcut}
+                    rightShortcut={rightShortcut}
+                    onOpenDrawer={() => setScreen('drawer')}
+                    onOpenNotificationShade={() => setShadeOpen(true)}
+                    onOpenLongPressMenu={() => setLongPressOpen(true)}
+                    onLaunchApp={handleLaunchApp}
+                    onOpenAppActionSheet={(app) => setActionAppKey(app.appKey)}
+                    onClockTap={handleClockTap}
+                    onDateTap={handleDateTap}
+                  />
+                )}
+
+                {screen === 'drawer' && (
+                  <AppDrawerScreen
+                    query={searchQuery}
+                    onQueryChange={setSearchQuery}
+                    settings={settings}
+                    tokens={tokens}
+                    strings={strings}
+                    apps={resolvedApps}
+                    recentApps={recentApps}
+                    folders={folders}
+                    contacts={contacts}
+                    onClose={() => {
+                      setSearchQuery('');
+                      setScreen('home');
+                    }}
+                    onLaunchApp={handleLaunchApp}
+                    onOpenAppActionSheet={(app) => setActionAppKey(app.appKey)}
+                    onOpenSettings={() => openSettings('overview', 'drawer')}
+                    onCallContact={handleCallContact}
+                    onWebSearch={handleWebSearch}
+                    onGrantContactsPermission={() =>
+                      updateSettings({ contactsPermissionGranted: true })
+                    }
+                  />
+                )}
+
+                {screen === 'settings' && (
+                  <RedlineSettingsScreen
+                    section={settingsSection}
+                    onSectionChange={setSettingsSection}
+                    settings={settings}
+                    tokens={tokens}
+                    strings={strings}
+                    apps={resolvedApps}
+                    favorites={favorites}
+                    folders={folders}
+                    onUpdateSettings={updateSettings}
+                    onToggleFavorite={toggleFavorite}
+                    onReorderFavorite={reorderFavorite}
+                    onCreateFolder={createFolder}
+                    onDeleteFolder={deleteFolder}
+                    onClose={() => setScreen(settingsReturnScreen)}
+                  />
+                )}
+              </>
             )}
 
-            {screen === 'settings' && (
-              <RedlineSettingsScreen
-                section={settingsSection}
-                onSectionChange={setSettingsSection}
-                settings={settings}
-                tokens={tokens}
-                strings={strings}
-                apps={resolvedApps}
-                favorites={favorites}
-                folders={folders}
-                onUpdateSettings={updateSettings}
-                onToggleFavorite={toggleFavorite}
-                onReorderFavorite={reorderFavorite}
-                onCreateFolder={createFolder}
-                onDeleteFolder={deleteFolder}
-                onClose={() => setScreen(settingsReturnScreen)}
-              />
-            )}
-
-            {/* Subtle Edge-to-Edge Gesture Navigation Pill */}
-            <div className="pointer-events-none absolute bottom-1.5 inset-x-0 z-20 flex justify-center">
-              <div
-                className="h-1 w-24 rounded-full opacity-25"
-                style={{ backgroundColor: tokens.textPrimary }}
-                aria-hidden="true"
-              />
+            {/* Interactive Edge-to-Edge Gesture Navigation Pill (tap returns to Home) */}
+            <div className="pointer-events-none absolute bottom-1 inset-x-0 z-20 flex justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveAppLaunch(null);
+                  setShadeOpen(false);
+                  setLongPressOpen(false);
+                  setActionAppKey(null);
+                  setSearchQuery('');
+                  setScreen('home');
+                }}
+                aria-label={settings.language === 'he' ? 'מסך הבית' : 'Home'}
+                className="pointer-events-auto flex h-4 w-32 items-center justify-center rounded-full"
+              >
+                <span
+                  className="h-1 w-24 rounded-full opacity-30 transition-opacity hover:opacity-60"
+                  style={{ backgroundColor: tokens.textPrimary }}
+                  aria-hidden="true"
+                />
+              </button>
             </div>
           </div>
 
@@ -440,6 +519,7 @@ export default function App() {
             folders={folders}
             onUpdateSettings={updateSettings}
             onQuickSearch={(q) => {
+              setActiveAppLaunch(null);
               setShadeOpen(false);
               setLongPressOpen(false);
               setActionAppKey(null);
@@ -447,6 +527,7 @@ export default function App() {
               setSearchQuery(q);
             }}
             onTriggerSwipeUp={() => {
+              setActiveAppLaunch(null);
               setShadeOpen(false);
               setLongPressOpen(false);
               if (settings.swipeUpAction !== 'none') {
@@ -459,12 +540,15 @@ export default function App() {
               }
             }}
             onTriggerLongPress={() => {
+              setActiveAppLaunch(null);
               setScreen('home');
               setLongPressOpen(true);
             }}
             onTriggerBack={handleSystemBack}
             onResetAll={() => {
               resetAllData();
+              setActiveAppLaunch(null);
+              setReadNotificationKeys({});
               setScreen('home');
               setSearchQuery('');
               setShadeOpen(false);
