@@ -1,0 +1,6 @@
+{
+  "name": "Redline 2.0 Launcher",
+  "description": "Fast, minimal Android Default Launcher with live monospace clock, monochrome Favorites Grid, Zen Mode, App Drawer with Hebrew/English fast scroller, and bidirectional keyboard typo search.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

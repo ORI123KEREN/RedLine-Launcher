@@ -1,0 +1,991 @@
+import { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  FolderPlus,
+  Hand,
+  Home,
+  Palette,
+  Plus,
+  ShieldCheck,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  ACCENT_PRESETS,
+  WALLPAPER_PRESETS,
+  type ResolvedThemeTokens,
+} from '../../core/designsystem/theme';
+import type { RedlineStrings } from '../../core/i18n/strings';
+import type {
+  FolderEntity,
+  LauncherSettings,
+  ResolvedApp,
+  SettingsSection,
+  SwipeDownAction,
+  SwipeUpAction,
+  ThemeMode,
+} from '../../core/model/types';
+import { AppIcon } from '../../components/AppIcon';
+
+interface RedlineSettingsScreenProps {
+  section: SettingsSection;
+  onSectionChange: (section: SettingsSection) => void;
+  settings: LauncherSettings;
+  tokens: ResolvedThemeTokens;
+  strings: RedlineStrings;
+  apps: ResolvedApp[];
+  favorites: ResolvedApp[];
+  folders: FolderEntity[];
+  onUpdateSettings: (patch: Partial<LauncherSettings>) => void;
+  onToggleFavorite: (appKey: string) => boolean;
+  onReorderFavorite: (appKey: string, direction: 'up' | 'down') => void;
+  onCreateFolder: (name: string) => void;
+  onDeleteFolder: (folderId: string) => void;
+  onClose: () => void;
+}
+
+export function RedlineSettingsScreen({
+  section,
+  onSectionChange,
+  settings,
+  tokens,
+  strings,
+  apps,
+  favorites,
+  folders,
+  onUpdateSettings,
+  onToggleFavorite,
+  onReorderFavorite,
+  onCreateFolder,
+  onDeleteFolder,
+  onClose,
+}: RedlineSettingsScreenProps) {
+  const [roleDialogOpen, setRoleDialogOpen] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [favLimitMsg, setFavLimitMsg] = useState(false);
+
+  const isRtl = settings.language === 'he';
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
+  const ForwardChevron = isRtl ? ChevronLeft : ChevronRight;
+
+  const handleHeaderBack = () => {
+    if (section !== 'overview') {
+      onSectionChange('overview');
+    } else {
+      onClose();
+    }
+  };
+
+  const sectionTitleMap: Record<SettingsSection, string> = {
+    overview: strings.redlineSettings,
+    appearance: strings.appearance,
+    favorites: strings.favoritesEditorTitle,
+    folders: strings.foldersManagerTitle,
+    gestures: strings.gesturesTitle,
+  };
+
+  const nonFavoriteApps = apps.filter((a) => !a.config.isFavorite);
+
+  return (
+    <div
+      data-testid="settings-screen"
+      className="relative flex h-full w-full flex-col overflow-hidden"
+      style={{
+        backgroundColor: tokens.canvasBg,
+        color: tokens.textPrimary,
+      }}
+    >
+      {/* Top Bar */}
+      <div
+        className="flex h-14 shrink-0 items-center justify-between px-3"
+        style={{ borderBottom: `1px solid ${tokens.borderSubtle}` }}
+      >
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleHeaderBack}
+            aria-label={strings.close}
+            className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors"
+            style={{ color: tokens.textPrimary }}
+          >
+            <BackIcon size={20} strokeWidth={1.85} />
+          </button>
+          <h2 className="text-[16px] font-semibold tracking-tight">
+            {sectionTitleMap[section]}
+          </h2>
+        </div>
+
+        {section !== 'overview' && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={strings.close}
+            className="flex h-10 w-10 items-center justify-center rounded-xl"
+            style={{ color: tokens.textSecondary }}
+          >
+            <X size={18} strokeWidth={1.85} />
+          </button>
+        )}
+      </div>
+
+      {/* Scrollable Content */}
+      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-10 pt-4">
+        {section === 'overview' && (
+          <div className="flex flex-col gap-5">
+            {/* Default Launcher RoleManager.ROLE_HOME Card */}
+            <div
+              className="rounded-2xl p-4"
+              style={{
+                backgroundColor: tokens.surfaceBg,
+                border: `1px solid ${tokens.borderSubtle}`,
+              }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <span
+                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                    style={{
+                      backgroundColor: settings.isDefaultLauncher
+                        ? tokens.surfaceElevated
+                        : `${tokens.accentColor}20`,
+                      color: settings.isDefaultLauncher
+                        ? tokens.textPrimary
+                        : tokens.accentColor,
+                    }}
+                  >
+                    <Home size={18} strokeWidth={1.8} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <div className="text-[14px] font-semibold">
+                      {strings.defaultLauncherTitle}
+                    </div>
+                    <div
+                      className="mt-0.5 text-[12px] leading-snug"
+                      style={{ color: tokens.textSecondary }}
+                    >
+                      {settings.isDefaultLauncher
+                        ? strings.defaultLauncherActive
+                        : strings.defaultLauncherInactive}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-2 pt-1">
+                <span
+                  className="font-mono-clock text-[11px]"
+                  style={{ color: tokens.textMuted }}
+                >
+                  ROLE_HOME
+                </span>
+                {settings.isDefaultLauncher ? (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateSettings({ isDefaultLauncher: false })}
+                    className="min-h-[36px] rounded-xl px-3 text-[12px] font-medium"
+                    style={{
+                      backgroundColor: tokens.surfaceElevated,
+                      color: tokens.textSecondary,
+                    }}
+                  >
+                    {strings.granted}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setRoleDialogOpen(true)}
+                    className="min-h-[38px] rounded-xl px-3.5 text-[12px] font-semibold text-white"
+                    style={{ backgroundColor: tokens.accentColor }}
+                  >
+                    {strings.setAsDefaultButton}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Category Navigation Rows */}
+            <div className="flex flex-col gap-2">
+              <SettingsNavRow
+                icon={Palette}
+                title={strings.appearance}
+                subtitle={`${
+                  settings.themeMode === 'dark'
+                    ? strings.themeDark
+                    : settings.themeMode === 'light'
+                      ? strings.themeLight
+                      : strings.themeSystem
+                } · ${settings.language === 'he' ? 'עברית' : 'English'}`}
+                tokens={tokens}
+                ForwardChevron={ForwardChevron}
+                onClick={() => onSectionChange('appearance')}
+              />
+
+              <SettingsNavRow
+                icon={Star}
+                title={strings.favoritesEditorTitle}
+                subtitle={strings.favoritesCount(favorites.length)}
+                tokens={tokens}
+                ForwardChevron={ForwardChevron}
+                onClick={() => onSectionChange('favorites')}
+              />
+
+              <SettingsNavRow
+                icon={FolderPlus}
+                title={strings.foldersManagerTitle}
+                subtitle={`${folders.length} ${strings.folders}`}
+                tokens={tokens}
+                ForwardChevron={ForwardChevron}
+                onClick={() => onSectionChange('folders')}
+              />
+
+              <SettingsNavRow
+                icon={Hand}
+                title={strings.gesturesTitle}
+                subtitle={`${strings.swipeUpLabel} · ${strings.swipeDownLabel}`}
+                tokens={tokens}
+                ForwardChevron={ForwardChevron}
+                onClick={() => onSectionChange('gestures')}
+              />
+            </div>
+
+            {/* Quick Home Toggles */}
+            <div className="flex flex-col gap-2">
+              <ToggleRow
+                label={strings.zenMode}
+                description={strings.zenModeDesc}
+                checked={settings.zenMode}
+                tokens={tokens}
+                onToggle={() => onUpdateSettings({ zenMode: !settings.zenMode })}
+              />
+
+              <ToggleRow
+                label={strings.statusBarLabel}
+                description={strings.statusBarDesc}
+                checked={settings.showStatusBar}
+                tokens={tokens}
+                onToggle={() =>
+                  onUpdateSettings({ showStatusBar: !settings.showStatusBar })
+                }
+              />
+
+              <ToggleRow
+                label={strings.screenTimeBarLabel}
+                description={strings.screenTimeBarDesc}
+                checked={settings.showScreenTimeBar}
+                tokens={tokens}
+                onToggle={() =>
+                  onUpdateSettings({
+                    showScreenTimeBar: !settings.showScreenTimeBar,
+                  })
+                }
+              />
+            </div>
+
+            {/* Permissions Section */}
+            <section aria-label={strings.permissionsTitle} className="flex flex-col gap-2">
+              <h3 className="px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>
+                {strings.permissionsTitle}
+              </h3>
+              <ToggleRow
+                icon={ShieldCheck}
+                label={strings.contactsPermissionLabel}
+                description={strings.contactsPermissionDesc}
+                checked={settings.contactsPermissionGranted}
+                tokens={tokens}
+                onToggle={() =>
+                  onUpdateSettings({
+                    contactsPermissionGranted: !settings.contactsPermissionGranted,
+                  })
+                }
+              />
+            </section>
+          </div>
+        )}
+
+        {section === 'appearance' && (
+          <div className="flex flex-col gap-5">
+            {/* Language & Direction (RTL / LTR) */}
+            <div>
+              <div className="mb-2 px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>
+                {strings.languageLabel}
+              </div>
+              <div
+                className="grid grid-cols-2 gap-1.5 rounded-2xl p-1"
+                style={{
+                  backgroundColor: tokens.surfaceBg,
+                  border: `1px solid ${tokens.borderSubtle}`,
+                }}
+              >
+                {(
+                  [
+                    { code: 'he', label: 'עברית (RTL)' },
+                    { code: 'en', label: 'English (LTR)' },
+                  ] as const
+                ).map((item) => {
+                  const active = settings.language === item.code;
+                  return (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => onUpdateSettings({ language: item.code })}
+                      className="min-h-[42px] rounded-xl text-[13px] font-medium transition-colors"
+                      style={{
+                        backgroundColor: active ? tokens.surfaceElevated : 'transparent',
+                        color: active ? tokens.textPrimary : tokens.textSecondary,
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Theme Mode */}
+            <div>
+              <div className="mb-2 px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>
+                {strings.themeSection}
+              </div>
+              <div
+                className="grid grid-cols-3 gap-1.5 rounded-2xl p-1"
+                style={{
+                  backgroundColor: tokens.surfaceBg,
+                  border: `1px solid ${tokens.borderSubtle}`,
+                }}
+              >
+                {(
+                  [
+                    { mode: 'dark' as ThemeMode, label: strings.themeDark },
+                    { mode: 'light' as ThemeMode, label: strings.themeLight },
+                    { mode: 'system' as ThemeMode, label: strings.themeSystem },
+                  ]
+                ).map((item) => {
+                  const active = settings.themeMode === item.mode;
+                  return (
+                    <button
+                      key={item.mode}
+                      type="button"
+                      onClick={() => onUpdateSettings({ themeMode: item.mode })}
+                      className="min-h-[42px] rounded-xl text-[13px] font-medium transition-colors"
+                      style={{
+                        backgroundColor: active ? tokens.surfaceElevated : 'transparent',
+                        color: active ? tokens.textPrimary : tokens.textSecondary,
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* AMOLED Battery Saver Override */}
+            <ToggleRow
+              label={strings.amoledBatterySaver}
+              description={strings.amoledBatterySaverDesc}
+              checked={settings.batterySaverEnabled}
+              tokens={tokens}
+              onToggle={() =>
+                onUpdateSettings({
+                  batterySaverEnabled: !settings.batterySaverEnabled,
+                })
+              }
+            />
+
+            {/* Accent Color */}
+            <div>
+              <div className="mb-2 px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>
+                {strings.accentColor}
+              </div>
+              <div className="flex items-center gap-2.5 px-1">
+                {ACCENT_PRESETS.map((preset) => {
+                  const active = settings.accentColor.toLowerCase() === preset.hex.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => onUpdateSettings({ accentColor: preset.hex })}
+                      aria-label={isRtl ? preset.labelHe : preset.labelEn}
+                      className="flex h-11 w-11 items-center justify-center rounded-full transition-transform active:scale-95"
+                      style={{
+                        backgroundColor: preset.hex,
+                        boxShadow: active
+                          ? `0 0 0 2px ${tokens.canvasBg}, 0 0 0 4px ${preset.hex}`
+                          : undefined,
+                      }}
+                    >
+                      {active && (
+                        <Check
+                          size={16}
+                          strokeWidth={2.5}
+                          color={preset.id === 'mono' ? '#111318' : '#FFFFFF'}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Wallpaper Presets */}
+            <div>
+              <div className="mb-2 px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>
+                {strings.wallpaperLabel}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {WALLPAPER_PRESETS.map((wp) => {
+                  const active = settings.wallpaperId === wp.id;
+                  return (
+                    <button
+                      key={wp.id}
+                      type="button"
+                      onClick={() => onUpdateSettings({ wallpaperId: wp.id })}
+                      className="flex flex-col overflow-hidden rounded-2xl text-start transition-colors"
+                      style={{
+                        border: active
+                          ? `2px solid ${tokens.accentColor}`
+                          : `1px solid ${tokens.borderSubtle}`,
+                        backgroundColor: tokens.surfaceBg,
+                      }}
+                    >
+                      <div
+                        className="h-14 w-full"
+                        style={{
+                          background: tokens.isDark ? wp.darkCss : wp.lightCss,
+                        }}
+                      />
+                      <span className="px-3 py-2 text-[12px] font-medium">
+                        {isRtl ? wp.labelHe : wp.labelEn}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Wallpaper Dim Overlay Slider (0% - 95%, default 75%) */}
+            <div
+              className="rounded-2xl p-4"
+              style={{
+                backgroundColor: tokens.surfaceBg,
+                border: `1px solid ${tokens.borderSubtle}`,
+              }}
+            >
+              <div className="mb-2.5 flex items-center justify-between">
+                <label
+                  htmlFor="wallpaper-dim-slider"
+                  className="text-[13px] font-medium"
+                >
+                  {strings.wallpaperDimLabel}
+                </label>
+                <span className="font-mono-clock text-[12px]" style={{ color: tokens.textSecondary }}>
+                  {Math.round(settings.wallpaperDimAlpha * 100)}%
+                </span>
+              </div>
+              <input
+                id="wallpaper-dim-slider"
+                type="range"
+                min={0}
+                max={95}
+                step={5}
+                value={Math.round(settings.wallpaperDimAlpha * 100)}
+                onChange={(e) =>
+                  onUpdateSettings({ wallpaperDimAlpha: Number(e.target.value) / 100 })
+                }
+                className="h-1.5 w-full cursor-pointer appearance-none rounded-full"
+                style={{
+                  accentColor: tokens.accentColor,
+                  backgroundColor: tokens.surfaceElevated,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {section === 'favorites' && (
+          <div className="flex flex-col gap-5">
+            {/* Active Favorites with Up/Down Reordering */}
+            <section>
+              <div className="mb-2 flex items-center justify-between px-1">
+                <h3 className="text-[12px] font-medium" style={{ color: tokens.textMuted }}>
+                  {strings.favoritesCount(favorites.length)}
+                </h3>
+                {favLimitMsg && (
+                  <span className="text-[11px]" style={{ color: tokens.accentColor }}>
+                    {strings.favoritesFullNote}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                {favorites.map((app, index) => (
+                  <div
+                    key={app.appKey}
+                    className="flex min-h-[48px] items-center justify-between rounded-xl px-3 py-1.5"
+                    style={{
+                      backgroundColor: tokens.surfaceBg,
+                      border: `1px solid ${tokens.borderSubtle}`,
+                    }}
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <AppIcon
+                        iconKey={app.iconKey}
+                        size={16}
+                        isWorkProfile={app.isWorkProfile}
+                      />
+                      <span className="truncate text-[14px] font-medium">
+                        {app.displayLabel}
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={index === 0}
+                        onClick={() => onReorderFavorite(app.appKey, 'up')}
+                        aria-label={`${strings.moveUp} ${app.displayLabel}`}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg disabled:opacity-30"
+                        style={{ color: tokens.textSecondary }}
+                      >
+                        <ArrowUp size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === favorites.length - 1}
+                        onClick={() => onReorderFavorite(app.appKey, 'down')}
+                        aria-label={`${strings.moveDown} ${app.displayLabel}`}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg disabled:opacity-30"
+                        style={{ color: tokens.textSecondary }}
+                      >
+                        <ArrowDown size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFavLimitMsg(false);
+                          onToggleFavorite(app.appKey);
+                        }}
+                        aria-label={`${strings.removeFavorite} ${app.displayLabel}`}
+                        className="flex h-9 w-9 items-center justify-center rounded-lg"
+                        style={{ color: tokens.accentColor }}
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* 2 Corner Shortcuts Config */}
+            <section>
+              <h3 className="mb-2 px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>
+                {strings.cornerShortcutsTitle}
+              </h3>
+              <div className="flex flex-col gap-2.5">
+                <div
+                  className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
+                  style={{
+                    backgroundColor: tokens.surfaceBg,
+                    border: `1px solid ${tokens.borderSubtle}`,
+                  }}
+                >
+                  <label htmlFor="leading-corner-select" className="text-[13px] font-medium">
+                    {strings.leadingCorner}
+                  </label>
+                  <select
+                    id="leading-corner-select"
+                    value={settings.leftCornerShortcutKey ?? ''}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        leftCornerShortcutKey: e.target.value || null,
+                      })
+                    }
+                    className="h-9 rounded-lg px-2.5 text-[13px] outline-none"
+                    style={{
+                      backgroundColor: tokens.surfaceElevated,
+                      color: tokens.textPrimary,
+                    }}
+                  >
+                    <option value="">{strings.hiddenOption}</option>
+                    {apps.map((a) => (
+                      <option key={a.appKey} value={a.appKey}>
+                        {a.displayLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div
+                  className="flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
+                  style={{
+                    backgroundColor: tokens.surfaceBg,
+                    border: `1px solid ${tokens.borderSubtle}`,
+                  }}
+                >
+                  <label htmlFor="trailing-corner-select" className="text-[13px] font-medium">
+                    {strings.trailingCorner}
+                  </label>
+                  <select
+                    id="trailing-corner-select"
+                    value={settings.rightCornerShortcutKey ?? ''}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        rightCornerShortcutKey: e.target.value || null,
+                      })
+                    }
+                    className="h-9 rounded-lg px-2.5 text-[13px] outline-none"
+                    style={{
+                      backgroundColor: tokens.surfaceElevated,
+                      color: tokens.textPrimary,
+                    }}
+                  >
+                    <option value="">{strings.hiddenOption}</option>
+                    {apps.map((a) => (
+                      <option key={a.appKey} value={a.appKey}>
+                        {a.displayLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            {/* Add More Favorites */}
+            <section>
+              <h3 className="mb-2 px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>
+                {strings.allApps}
+              </h3>
+              <div className="flex flex-col gap-1">
+                {nonFavoriteApps.map((app) => (
+                  <button
+                    key={app.appKey}
+                    type="button"
+                    onClick={() => {
+                      const ok = onToggleFavorite(app.appKey);
+                      setFavLimitMsg(!ok);
+                    }}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 py-1.5 text-start"
+                    style={{ backgroundColor: tokens.surfaceBg }}
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <AppIcon
+                        iconKey={app.iconKey}
+                        size={15}
+                        isWorkProfile={app.isWorkProfile}
+                      />
+                      <span className="truncate text-[13px]">{app.displayLabel}</span>
+                    </span>
+                    <Plus size={15} style={{ color: tokens.textSecondary }} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {section === 'folders' && (
+          <div className="flex flex-col gap-4">
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newFolderName.trim()) return;
+                onCreateFolder(newFolderName);
+                setNewFolderName('');
+              }}
+            >
+              <input
+                type="text"
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                placeholder={strings.newFolderPlaceholder}
+                aria-label={strings.newFolderPlaceholder}
+                className="h-11 flex-1 rounded-xl px-3.5 text-[14px] outline-none"
+                style={{
+                  backgroundColor: tokens.surfaceBg,
+                  border: `1px solid ${tokens.borderSubtle}`,
+                  color: tokens.textPrimary,
+                }}
+              />
+              <button
+                type="submit"
+                className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-4 text-[13px] font-semibold text-white"
+                style={{ backgroundColor: tokens.accentColor }}
+              >
+                <Plus size={15} />
+                <span>{strings.createFolder}</span>
+              </button>
+            </form>
+
+            <div className="flex flex-col gap-2">
+              {folders.map((folder) => {
+                const count = apps.filter((a) => a.config.folderId === folder.id).length;
+                return (
+                  <div
+                    key={folder.id}
+                    className="flex min-h-[52px] items-center justify-between rounded-xl px-4 py-2"
+                    style={{
+                      backgroundColor: tokens.surfaceBg,
+                      border: `1px solid ${tokens.borderSubtle}`,
+                    }}
+                  >
+                    <div>
+                      <div className="text-[14px] font-medium">{folder.name}</div>
+                      <div className="font-mono-clock text-[11px]" style={{ color: tokens.textMuted }}>
+                        {count} {strings.appsSection}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteFolder(folder.id)}
+                      aria-label={`${strings.delete} ${folder.name}`}
+                      className="flex h-10 w-10 items-center justify-center rounded-xl"
+                      style={{ color: tokens.accentColor }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {section === 'gestures' && (
+          <div className="flex flex-col gap-4">
+            <div
+              className="flex items-center justify-between gap-3 rounded-2xl p-4"
+              style={{
+                backgroundColor: tokens.surfaceBg,
+                border: `1px solid ${tokens.borderSubtle}`,
+              }}
+            >
+              <label htmlFor="swipe-up-select" className="text-[14px] font-medium">
+                {strings.swipeUpLabel}
+              </label>
+              <select
+                id="swipe-up-select"
+                value={settings.swipeUpAction}
+                onChange={(e) =>
+                  onUpdateSettings({ swipeUpAction: e.target.value as SwipeUpAction })
+                }
+                className="h-10 rounded-xl px-3 text-[13px] outline-none"
+                style={{
+                  backgroundColor: tokens.surfaceElevated,
+                  color: tokens.textPrimary,
+                }}
+              >
+                <option value="app_drawer">{strings.actionAppDrawer}</option>
+                <option value="search">{strings.actionSearch}</option>
+                <option value="none">{strings.actionDisabled}</option>
+              </select>
+            </div>
+
+            <div
+              className="flex items-center justify-between gap-3 rounded-2xl p-4"
+              style={{
+                backgroundColor: tokens.surfaceBg,
+                border: `1px solid ${tokens.borderSubtle}`,
+              }}
+            >
+              <label htmlFor="swipe-down-select" className="text-[14px] font-medium">
+                {strings.swipeDownLabel}
+              </label>
+              <select
+                id="swipe-down-select"
+                value={settings.swipeDownAction}
+                onChange={(e) =>
+                  onUpdateSettings({ swipeDownAction: e.target.value as SwipeDownAction })
+                }
+                className="h-10 rounded-xl px-3 text-[13px] outline-none"
+                style={{
+                  backgroundColor: tokens.surfaceElevated,
+                  color: tokens.textPrimary,
+                }}
+              >
+                <option value="notification_shade">{strings.actionNotificationShade}</option>
+                <option value="none">{strings.actionDisabled}</option>
+              </select>
+            </div>
+
+            <ToggleRow
+              label={strings.hapticFeedbackLabel}
+              description={strings.hapticFeedbackDesc}
+              checked={settings.hapticFeedback}
+              tokens={tokens}
+              onToggle={() =>
+                onUpdateSettings({ hapticFeedback: !settings.hapticFeedback })
+              }
+            />
+          </div>
+        )}
+      </div>
+
+      {/* RoleManager.ROLE_HOME Confirmation Sheet */}
+      {roleDialogOpen && (
+        <div
+          className="absolute inset-0 z-50 flex items-center justify-center bg-black/65 px-5 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label={strings.roleHomeDialogTitle}
+          onClick={() => setRoleDialogOpen(false)}
+        >
+          <div
+            className="w-full max-w-[320px] rounded-3xl p-5 shadow-2xl"
+            style={{
+              backgroundColor: tokens.surfaceBg,
+              border: `1px solid ${tokens.borderSubtle}`,
+              color: tokens.textPrimary,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-[16px] font-semibold">{strings.roleHomeDialogTitle}</h3>
+            <p className="mt-2 text-[13px] leading-relaxed" style={{ color: tokens.textSecondary }}>
+              {strings.roleHomeDialogBody}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRoleDialogOpen(false)}
+                className="min-h-[40px] rounded-xl px-3.5 text-[13px] font-medium"
+                style={{ backgroundColor: tokens.surfaceElevated }}
+              >
+                {strings.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onUpdateSettings({ isDefaultLauncher: true });
+                  setRoleDialogOpen(false);
+                }}
+                className="min-h-[40px] rounded-xl px-4 text-[13px] font-semibold text-white"
+                style={{ backgroundColor: tokens.accentColor }}
+              >
+                {strings.roleHomeConfirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface SettingsNavRowProps {
+  icon: typeof Palette;
+  title: string;
+  subtitle: string;
+  tokens: ResolvedThemeTokens;
+  ForwardChevron: typeof ChevronLeft;
+  onClick: () => void;
+}
+
+function SettingsNavRow({
+  icon: Icon,
+  title,
+  subtitle,
+  tokens,
+  ForwardChevron,
+  onClick,
+}: SettingsNavRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-start transition-colors"
+      style={{
+        backgroundColor: tokens.surfaceBg,
+        border: `1px solid ${tokens.borderSubtle}`,
+      }}
+    >
+      <span className="flex min-w-0 items-center gap-3">
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+          style={{ backgroundColor: tokens.surfaceElevated, color: tokens.textPrimary }}
+        >
+          <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-[14px] font-medium">{title}</span>
+          <span className="truncate text-[12px]" style={{ color: tokens.textSecondary }}>
+            {subtitle}
+          </span>
+        </span>
+      </span>
+      <ForwardChevron size={17} style={{ color: tokens.textMuted }} aria-hidden="true" />
+    </button>
+  );
+}
+
+interface ToggleRowProps {
+  icon?: typeof ShieldCheck;
+  label: string;
+  description: string;
+  checked: boolean;
+  tokens: ResolvedThemeTokens;
+  onToggle: () => void;
+}
+
+function ToggleRow({
+  icon: Icon,
+  label,
+  description,
+  checked,
+  tokens,
+  onToggle,
+}: ToggleRowProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={onToggle}
+      className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-start transition-colors"
+      style={{
+        backgroundColor: tokens.surfaceBg,
+        border: `1px solid ${tokens.borderSubtle}`,
+      }}
+    >
+      <span className="flex min-w-0 items-start gap-3">
+        {Icon && (
+          <Icon
+            size={17}
+            strokeWidth={1.8}
+            className="mt-0.5 shrink-0"
+            style={{ color: tokens.textSecondary }}
+            aria-hidden="true"
+          />
+        )}
+        <span className="flex min-w-0 flex-col">
+          <span className="text-[14px] font-medium">{label}</span>
+          <span className="mt-0.5 text-[12px] leading-snug" style={{ color: tokens.textSecondary }}>
+            {description}
+          </span>
+        </span>
+      </span>
+
+      <span
+        className="relative flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors"
+        style={{
+          backgroundColor: checked ? tokens.accentColor : tokens.surfaceElevated,
+        }}
+        aria-hidden="true"
+      >
+        <span
+          className="h-5 w-5 rounded-full bg-white shadow-xs transition-transform"
+          style={{
+            transform: checked ? 'translateX(0)' : undefined,
+            marginInlineStart: checked ? 'auto' : '0',
+          }}
+        />
+      </span>
+    </button>
+  );
+}
