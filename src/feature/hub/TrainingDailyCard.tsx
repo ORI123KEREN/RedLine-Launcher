@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Check, Dumbbell, Flame, Plus, Trash2, Undo2 } from 'lucide-react';
-import type { LanguageCode } from '../../core/model/types';
 import type { WorkoutStyleId } from '../../core/onboarding/types';
 import {
   evaluateTrainingProgress,
@@ -9,11 +8,11 @@ import {
 } from '../../core/daily/training';
 
 interface TrainingDailyCardProps {
-  language: LanguageCode;
   compact?: boolean;
   workoutStyle: WorkoutStyleId;
   pushUpsDone: number;
   pushUpsGoal: number;
+  pushUpSetPlanLabel?: string;
   canUndoPushUps: boolean;
   exercises: WorkoutExerciseItem[];
   workoutCompleted: boolean;
@@ -27,11 +26,11 @@ interface TrainingDailyCardProps {
 }
 
 export function TrainingDailyCard({
-  language,
   compact = false,
   workoutStyle,
   pushUpsDone,
   pushUpsGoal,
+  pushUpSetPlanLabel,
   canUndoPushUps,
   exercises,
   workoutCompleted,
@@ -43,7 +42,6 @@ export function TrainingDailyCard({
   onDeleteExercise,
   onToggleCompleteWorkout,
 }: TrainingDailyCardProps) {
-  const isHe = language === 'he';
   const [showCustomPushUps, setShowCustomPushUps] = useState(false);
   const [customPushUpsText, setCustomPushUpsText] = useState('15');
   const [customExerciseInput, setCustomExerciseInput] = useState('');
@@ -82,46 +80,44 @@ export function TrainingDailyCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Dumbbell size={16} className="text-[#E53935]" aria-hidden="true" />
-          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">
-            {isHe ? 'אימון ושכיבות סמיכה' : 'Training & Push-Ups'}
-          </h3>
+          <h3 className="text-[14px] font-semibold text-[#F3F4F6]">Training & Push-Ups</h3>
         </div>
         <span
           data-testid="training-style-badge"
           className="rounded-lg border border-white/8 bg-[#0D0E12] px-2 py-0.5 text-[11px] font-medium text-[#9CA3AF]"
         >
-          {isHe ? styleMeta.labelHe : styleMeta.labelEn}
+          {styleMeta.labelEn}
         </span>
       </div>
 
       {/* a) Push-Ups Quick Counter */}
       <div className="mt-3.5 rounded-xl border border-white/8 bg-[#0D0E12]/80 p-3.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-2">
             <span
-              dir="ltr"
               data-testid="pushups-count"
               className="font-mono-clock text-[19px] font-bold text-[#F3F4F6]"
             >
               {pushUpsDone} / {pushUpsGoal}
             </span>
-            <span className="text-[12px] text-[#9CA3AF]">
-              {isHe ? 'שכיבות סמיכה' : 'push-ups'}
-            </span>
+            <span className="text-[12px] text-[#9CA3AF]">push-ups</span>
+            {pushUpSetPlanLabel && (
+              <span
+                data-testid="hub-pushup-set-plan"
+                className="font-mono-clock rounded-md border border-white/8 bg-[#15171E] px-1.5 py-0.5 text-[10px] text-[#9CA3AF]"
+              >
+                {pushUpSetPlanLabel}
+              </span>
+            )}
           </div>
 
           <span
-            dir="ltr"
             data-testid="pushups-status"
             className={`font-mono-clock text-[11px] font-semibold ${
               progress.pushUpsGoalMet ? 'text-emerald-400' : 'text-[#9CA3AF]'
             }`}
           >
-            {progress.pushUpsGoalMet
-              ? isHe
-                ? 'יעד הושלם ✓'
-                : 'Goal Hit ✓'
-              : `${progress.pushUpsPct}%`}
+            {progress.pushUpsGoalMet ? 'Goal Hit ✓' : `${progress.pushUpsPct}%`}
           </span>
         </div>
 
@@ -162,7 +158,7 @@ export function TrainingDailyCard({
                 : 'border-white/10 bg-[#0D0E12] text-[#9CA3AF] hover:text-[#F3F4F6]'
             }`}
           >
-            {isHe ? '+מותאם' : '+Custom'}
+            +Custom
           </button>
 
           <button
@@ -170,11 +166,11 @@ export function TrainingDailyCard({
             data-testid="pushups-undo-btn"
             disabled={!canUndoPushUps}
             onClick={onUndoPushUps}
-            aria-label={isHe ? 'בטל תוספת שכיבות סמיכה' : 'Undo last push-ups'}
-            className="ms-auto inline-flex h-8 items-center gap-1 rounded-xl border border-white/10 bg-[#0D0E12] px-2.5 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-[#F3F4F6] disabled:opacity-35"
+            aria-label="Undo last push-ups"
+            className="ml-auto inline-flex h-8 items-center gap-1 rounded-xl border border-white/10 bg-[#0D0E12] px-2.5 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-[#F3F4F6] disabled:opacity-35"
           >
             <Undo2 size={12} aria-hidden="true" />
-            <span>{isHe ? 'בטל' : 'Undo'}</span>
+            <span>Undo</span>
           </button>
         </div>
 
@@ -191,7 +187,7 @@ export function TrainingDailyCard({
               data-testid="pushups-custom-input"
               value={customPushUpsText}
               onChange={(e) => setCustomPushUpsText(e.target.value)}
-              aria-label={isHe ? 'מספר חזרות מותאם' : 'Custom push-up reps'}
+              aria-label="Custom push-up reps"
               className="font-mono-clock h-8 w-20 rounded-lg border border-white/10 bg-[#15171E] px-2.5 text-[12px] text-[#F3F4F6] outline-none focus:border-[#E53935]"
             />
             <button
@@ -200,7 +196,7 @@ export function TrainingDailyCard({
               className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#E53935] px-3 text-[11px] font-semibold text-white transition-opacity hover:opacity-95"
             >
               <Plus size={12} aria-hidden="true" />
-              <span>{isHe ? 'הוסף חזרות' : 'Add Reps'}</span>
+              <span>Add Reps</span>
             </button>
           </form>
         )}
@@ -209,11 +205,8 @@ export function TrainingDailyCard({
       {/* b) Daily Workout Checklist */}
       <div className="mt-3.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-semibold text-[#F3F4F6]">
-            {isHe ? 'צ׳קליסט אימון יומי' : 'Daily Workout Checklist'}
-          </span>
+          <span className="text-[12px] font-semibold text-[#F3F4F6]">Daily Workout Checklist</span>
           <span
-            dir="ltr"
             data-testid="workout-checklist-progress"
             className="font-mono-clock text-[11px] text-[#9CA3AF]"
           >
@@ -249,11 +242,9 @@ export function TrainingDailyCard({
                       ex.done ? 'text-[#9CA3AF] line-through' : 'text-[#F3F4F6]'
                     }`}
                   >
-                    {isHe ? ex.titleHe : ex.titleEn}
+                    {ex.titleEn}
                   </div>
-                  <div className="font-mono-clock text-[10px] text-[#9CA3AF]">
-                    {isHe ? ex.detailHe : ex.detailEn}
-                  </div>
+                  <div className="font-mono-clock text-[10px] text-[#9CA3AF]">{ex.detailEn}</div>
                 </div>
               </button>
 
@@ -261,7 +252,7 @@ export function TrainingDailyCard({
                 <button
                   type="button"
                   onClick={() => onDeleteExercise(ex.id)}
-                  aria-label={isHe ? `מחק ${ex.titleHe}` : `Delete ${ex.titleEn}`}
+                  aria-label={`Delete ${ex.titleEn}`}
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#9CA3AF] hover:bg-white/6 hover:text-[#E53935]"
                 >
                   <Trash2 size={12} aria-hidden="true" />
@@ -278,8 +269,8 @@ export function TrainingDailyCard({
             data-testid="custom-exercise-input"
             value={customExerciseInput}
             onChange={(e) => setCustomExerciseInput(e.target.value)}
-            placeholder={isHe ? 'הוסף תרגיל מותאם...' : 'Add custom exercise...'}
-            aria-label={isHe ? 'הוסף תרגיל מותאם' : 'Add custom exercise'}
+            placeholder="Add custom exercise..."
+            aria-label="Add custom exercise"
             className="h-9 flex-1 rounded-xl border border-white/10 bg-[#0D0E12] px-3 text-[12px] text-[#F3F4F6] placeholder:text-[#9CA3AF] outline-none focus:border-[#E53935]"
           />
           <button
@@ -289,7 +280,7 @@ export function TrainingDailyCard({
             className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-white/12 bg-[#1C1F27] px-3 text-[11px] font-semibold text-[#F3F4F6] transition-colors hover:border-white/25 disabled:opacity-40"
           >
             <Plus size={13} aria-hidden="true" />
-            <span>{isHe ? 'הוסף' : 'Add'}</span>
+            <span>Add</span>
           </button>
         </form>
 
@@ -305,15 +296,7 @@ export function TrainingDailyCard({
               : 'border-white/12 bg-[#1C1F27] text-[#F3F4F6] hover:border-[#E53935]/60'
           }`}
         >
-          <span>
-            {workoutCompleted
-              ? isHe
-                ? 'האימון הושלם ✓'
-                : 'Workout Completed ✓'
-              : isHe
-                ? 'סיים אימון ✓'
-                : 'Complete Workout ✓'}
-          </span>
+          <span>{workoutCompleted ? 'Workout Completed ✓' : 'Complete Workout ✓'}</span>
         </button>
 
         {/* Cross-System Unified Fuel Link Notice */}
@@ -328,12 +311,8 @@ export function TrainingDailyCard({
           />
           <span>
             {trainingDayActive
-              ? isHe
-                ? 'יום אימון פעיל — Fuel עודכן אוטומטית (+250 קק״ל · +20g חלבון).'
-                : 'Training Day active — Fuel auto-boosted (+250 kcal · +20g protein).'
-              : isHe
-                ? 'השלמת יעד שכיבות סמיכה או האימון תפעיל אוטומטית יום אימון (+250 קק״ל · +20g חלבון).'
-                : 'Hitting your push-ups goal or completing workout auto-enables Training Day (+250 kcal · +20g protein).'}
+              ? 'Training Day active — Fuel auto-boosted (+250 kcal · +20g protein).'
+              : 'Hitting your push-ups goal or completing workout auto-enables Training Day (+250 kcal · +20g protein).'}
           </span>
         </div>
       </div>

@@ -3,7 +3,6 @@ import {
   Bell,
   Download,
   Flame,
-  Globe,
   Maximize2,
   Minimize2,
   Music,
@@ -41,6 +40,7 @@ import {
   pickDailyOutfit,
 } from './core/daily/dailyScore';
 import { useDailyRedlineStore } from './core/daily/dailyStore';
+import { computePushUpSetPlan } from './core/daily/training';
 import { LauncherPhoneFrame } from './feature/launcher/LauncherPhoneFrame';
 import { OnboardingExperience } from './feature/onboarding/OnboardingExperience';
 import { RedlineDailyHub } from './feature/hub/RedlineDailyHub';
@@ -102,13 +102,12 @@ export default function App() {
 
   const onboarding = useOnboardingStore();
   const daily = useDailyRedlineStore({
-    workoutStyle: onboarding.state.nutrition.workoutStyle,
-    pushUpsGoal: onboarding.state.nutrition.dailyPushUpsGoal,
+    workoutStyle: onboarding.state.training.workoutStyle,
+    pushUpsGoal: onboarding.state.training.dailyPushUpsGoal,
   });
 
   const { settings, folders } = state;
-  const strings = STRINGS[settings.language];
-  const isHe = settings.language === 'he';
+  const strings = STRINGS.en;
 
   // Hide Dev Workbench completely for public visitors unless ?dev=1 is explicitly set
   const isDevMode = useMemo(() => {
@@ -213,14 +212,14 @@ export default function App() {
     ]
   );
 
-  // Sync <html dir="..." lang="..." class="dark">
+  // Lock web UI to English LTR and sync dark class
   useEffect(() => {
     const html = document.documentElement;
-    html.lang = settings.language;
-    html.dir = settings.language === 'he' ? 'rtl' : 'ltr';
+    html.lang = 'en';
+    html.dir = 'ltr';
     if (viewMode !== 'launcher' || tokens.isDark) html.classList.add('dark');
     else html.classList.remove('dark');
-  }, [settings.language, tokens.isDark, viewMode]);
+  }, [tokens.isDark, viewMode]);
 
   const handleGoHome = useCallback(() => {
     setActiveAppLaunch(null);
@@ -380,7 +379,7 @@ export default function App() {
   );
 
   const handleExportProfileJson = useCallback(() => {
-    const profile = buildRedlineExportProfile(onboarding.state, settings.language);
+    const profile = buildRedlineExportProfile(onboarding.state);
     const payload = {
       ...profile,
       launcherSettings: {
@@ -402,7 +401,7 @@ export default function App() {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(settings.language === 'he' ? 'קובץ הגיבוי נשמר' : 'Profile backup exported');
+    showToast('Profile backup exported');
   }, [onboarding.state, settings, showToast]);
 
   const handleImportProfileJson = useCallback(
@@ -443,13 +442,13 @@ export default function App() {
               }
             : {}),
         });
-        showToast(settings.language === 'he' ? 'הפרופיל שוחזר מהגיבוי' : 'Profile backup imported');
+        showToast('Profile backup imported');
         return true;
       } catch {
         return false;
       }
     },
-    [settings.advancedSettings, settings.language, showToast, updateSettings]
+    [settings.advancedSettings, showToast, updateSettings]
   );
 
   const handleOpenRedlineHubInPhone = useCallback(() => {
@@ -469,18 +468,8 @@ export default function App() {
     handleGoHome();
     setViewMode('launcher');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast(
-      settings.language === 'he'
-        ? `הפרופיל שלך הוחל אוטומטית (${onboarding.state.focus.dailyBudgetMinutes} דק׳)`
-        : `Personal profile applied (${onboarding.state.focus.dailyBudgetMinutes}m cap)`
-    );
-  }, [
-    applyOnboardingProfile,
-    onboarding.state,
-    handleGoHome,
-    showToast,
-    settings.language,
-  ]);
+    showToast(`Personal profile applied (${onboarding.state.focus.dailyBudgetMinutes}m cap)`);
+  }, [applyOnboardingProfile, onboarding.state, handleGoHome, showToast]);
 
   const displayFavorites = useMemo(
     () =>
@@ -508,8 +497,24 @@ export default function App() {
 
   // Daily Hub computed targets, outfit, Daily Redline Score & 7-Day Streak
   const nutritionTargets = useMemo(
-    () => calculateNutritionTargets(onboarding.state.nutrition),
-    [onboarding.state.nutrition]
+    () =>
+      calculateNutritionTargets({
+        ...onboarding.state.nutrition,
+        weeklyTrainingDays: onboarding.state.training.weeklyTrainingDays,
+      }),
+    [onboarding.state.nutrition, onboarding.state.training.weeklyTrainingDays]
+  );
+
+  const pushUpSetPlan = useMemo(
+    () =>
+      computePushUpSetPlan(
+        onboarding.state.training.dailyPushUpsGoal,
+        onboarding.state.training.maxPushUpsInOneSet
+      ),
+    [
+      onboarding.state.training.dailyPushUpsGoal,
+      onboarding.state.training.maxPushUpsInOneSet,
+    ]
   );
 
   const effectiveModules = useMemo(
@@ -525,14 +530,13 @@ export default function App() {
     () =>
       pickDailyOutfit({
         wardrobe: onboarding.state.wardrobe,
-        language: settings.language,
+        language: 'en',
         trainingDay: daily.today.trainingDay,
         shuffleIndex: daily.today.outfitShuffleIndex,
         yesterdayItemIds: daily.yesterdayOutfitItemIds,
       }),
     [
       onboarding.state.wardrobe,
-      settings.language,
       daily.today.trainingDay,
       daily.today.outfitShuffleIndex,
       daily.yesterdayOutfitItemIds,
@@ -569,7 +573,7 @@ export default function App() {
         tasksCompleted: daily.today.tasks.filter((t) => t.done).length,
         training: {
           pushUpsDone: daily.today.pushUpsDone,
-          pushUpsGoal: onboarding.state.nutrition.dailyPushUpsGoal,
+          pushUpsGoal: onboarding.state.training.dailyPushUpsGoal,
           exercisesDone: daily.today.workoutExercises.filter((ex) => ex.done).length,
           exercisesTotal: daily.today.workoutExercises.length,
           workoutCompleted: daily.today.workoutCompleted,
@@ -583,7 +587,7 @@ export default function App() {
       daily.today.pushUpsDone,
       daily.today.workoutExercises,
       daily.today.workoutCompleted,
-      onboarding.state.nutrition.dailyPushUpsGoal,
+      onboarding.state.training.dailyPushUpsGoal,
       settings.dailyBudgetMinutes,
       consumedCalories,
       todayTargetCalories,
@@ -605,13 +609,13 @@ export default function App() {
 
   const renderDailyHub = (compact: boolean) => (
     <RedlineDailyHub
-      language={settings.language}
       compact={compact}
       modules={effectiveModules}
       trainingDay={daily.today.trainingDay}
-      workoutStyle={onboarding.state.nutrition.workoutStyle}
+      workoutStyle={onboarding.state.training.workoutStyle}
       pushUpsDone={daily.today.pushUpsDone}
-      pushUpsGoal={onboarding.state.nutrition.dailyPushUpsGoal}
+      pushUpsGoal={onboarding.state.training.dailyPushUpsGoal}
+      pushUpSetPlanLabel={pushUpSetPlan.label}
       canUndoPushUps={daily.today.pushUpsHistory.length > 0}
       workoutExercises={daily.today.workoutExercises}
       workoutCompleted={daily.today.workoutCompleted}
@@ -634,8 +638,8 @@ export default function App() {
       onAddCustomExercise={daily.addCustomExercise}
       onDeleteWorkoutExercise={daily.deleteWorkoutExercise}
       onToggleCompleteWorkout={daily.toggleCompleteWorkout}
-      onLogMealText={(txt) => daily.logMealFromText(txt, settings.language)}
-      onLogMealPreset={(preset) => daily.logMealPreset(preset, settings.language)}
+      onLogMealText={(txt) => daily.logMealFromText(txt, 'en')}
+      onLogMealPreset={(preset) => daily.logMealPreset(preset, 'en')}
       onDeleteMeal={daily.deleteMeal}
       onSaveMealPreset={daily.saveMealAsPreset}
       onConfirmOutfit={() => daily.confirmOutfit(dailyOutfit.itemIds, dailyOutfit.labels)}
@@ -754,7 +758,7 @@ export default function App() {
 
           {/* Zone 2: Minimal View Navigation */}
           <nav
-            aria-label={isHe ? 'ניווט ראשי' : 'Primary Navigation'}
+            aria-label="Primary Navigation"
             className="flex shrink-0 items-center gap-0.5 rounded-xl border border-white/8 bg-[#15171E] p-1 sm:gap-1"
           >
             <button
@@ -767,7 +771,7 @@ export default function App() {
                   : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
               }`}
             >
-              {isHe ? 'התאמה' : 'Setup'}
+              Setup
             </button>
             <button
               type="button"
@@ -779,23 +783,20 @@ export default function App() {
                   : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
               }`}
             >
-              {isHe ? 'לאנצ׳ר' : 'Launcher'}
+              Launcher
             </button>
           </nav>
 
-          {/* Zone 3: Compact Language Toggle */}
-          <button
-            type="button"
-            onClick={() =>
-              updateSettings({ language: settings.language === 'he' ? 'en' : 'he' })
-            }
-            data-testid="language-toggle-btn"
-            aria-label={isHe ? 'Switch to English' : 'Switch to Hebrew'}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-[#15171E] px-2.5 text-[11px] font-medium text-[#F3F4F6] transition-colors hover:border-white/20 sm:px-3 sm:text-[12px]"
+          {/* Zone 3: Direct Android APK Action */}
+          <a
+            href={APK_DOWNLOAD_URL}
+            download={APK_DOWNLOAD_FILENAME}
+            data-testid="header-apk-link"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-[#15171E] px-2.5 text-[11px] font-medium text-[#F3F4F6] transition-colors hover:border-[#E53935]/60 sm:px-3 sm:text-[12px]"
           >
-            <Globe size={13} className="shrink-0 text-[#9CA3AF]" aria-hidden="true" />
-            <span>{isHe ? 'EN' : 'HE'}</span>
-          </button>
+            <Download size={13} className="shrink-0 text-[#E53935]" aria-hidden="true" />
+            <span>Android APK</span>
+          </a>
         </div>
       </header>
 
@@ -803,14 +804,14 @@ export default function App() {
       {viewMode === 'onboarding' ? (
         <main className="flex flex-1 flex-col">
           <OnboardingExperience
-            language={settings.language}
             state={onboarding.state}
             phonePreview={renderPhoneFrame(true)}
             onSetStep={onboarding.setStep}
-            onToggleModule={onboarding.toggleModule}
+            onUpdateIdentity={onboarding.updateIdentity}
             onUpdateFocus={onboarding.updateFocus}
             onToggleBlockedApp={onboarding.toggleBlockedApp}
             onUpdateNutrition={onboarding.updateNutrition}
+            onUpdateTraining={onboarding.updateTraining}
             onUpdateWardrobe={onboarding.updateWardrobe}
             onAddWardrobePhoto={onboarding.addUploadedPhoto}
             onRemoveWardrobePhoto={onboarding.removeUploadedPhoto}
@@ -915,21 +916,16 @@ export default function App() {
               >
                 <div>
                   <div className="text-[11px] font-semibold tracking-wider text-[#E53935]">
-                    {isHe ? 'REDLINE 2.0 · תצוגה אינטראקטיבית' : 'REDLINE 2.0 · LIVE PREVIEW'}
+                    REDLINE 2.0 · LIVE PREVIEW
                   </div>
                   <h2 className="mt-1.5 text-[24px] font-bold tracking-tight text-[#F3F4F6]">
                     {settings.profileAppliedFromSetup
-                      ? isHe
-                        ? 'ה-Launcher האישי שלך פעיל'
-                        : 'Your Configured Launcher Is Live'
-                      : isHe
-                        ? 'התנסה ב-Redline 2.0'
-                        : 'Try Redline 2.0 Live'}
+                      ? 'Your Configured Launcher Is Live'
+                      : 'Try Redline 2.0 Live'}
                   </h2>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-[#9CA3AF]">
-                    {isHe
-                      ? `תקציב יומי פעיל: ${settings.dailyBudgetMinutes} דק׳. בדוק את מצב Auto-Zen, נגן המדיה האוטומטי, וילון המשימות והתיבה השקטה.`
-                      : `Active daily budget: ${settings.dailyBudgetMinutes} min. Test Auto-Zen Focus Mode, automatic media controls, shade tasks, and Quiet Inbox.`}
+                    Active daily budget: {settings.dailyBudgetMinutes} min. Test Auto-Zen Focus
+                    Mode, automatic media controls, shade tasks, and Quiet Inbox.
                   </p>
                 </div>
 
@@ -947,16 +943,10 @@ export default function App() {
                   >
                     <span className="flex items-center gap-2.5">
                       <Shield size={15} className="text-[#E53935]" aria-hidden="true" />
-                      <span>{isHe ? 'מצב פוקוס (Auto-Zen)' : 'Focus Mode (Auto-Zen)'}</span>
+                      <span>Focus Mode (Auto-Zen)</span>
                     </span>
                     <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
-                      {settings.focusModeActive
-                        ? isHe
-                          ? 'פעיל'
-                          : 'ON'
-                        : isHe
-                          ? 'כבוי'
-                          : 'OFF'}
+                      {settings.focusModeActive ? 'ON' : 'OFF'}
                     </span>
                   </button>
 
@@ -968,11 +958,9 @@ export default function App() {
                   >
                     <span className="flex items-center gap-2.5">
                       <Flame size={15} className="text-[#E53935]" aria-hidden="true" />
-                      <span>
-                        {isHe ? 'פתח Redline Hub' : 'Open Redline Hub'}
-                      </span>
+                      <span>Open Redline Hub</span>
                     </span>
-                    <span dir="ltr" className="font-mono-clock text-[11px] text-[#9CA3AF]">
+                    <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
                       {scoreBreakdown.score}%
                     </span>
                   </button>
@@ -988,11 +976,7 @@ export default function App() {
                   >
                     <span className="flex items-center gap-2.5">
                       <Bell size={15} className="text-[#9CA3AF]" aria-hidden="true" />
-                      <span>
-                        {isHe
-                          ? 'פתח וילון משימות ותיבה שקטה'
-                          : 'Open Shade (Tasks & Quiet Inbox)'}
-                      </span>
+                      <span>Open Shade (Tasks & Quiet Inbox)</span>
                     </span>
                     <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
                       {daily.today.tasks.filter((t) => !t.done).length}
@@ -1008,13 +992,7 @@ export default function App() {
                     <span className="flex items-center gap-2.5">
                       <Music size={15} className="text-[#9CA3AF]" aria-hidden="true" />
                       <span>
-                        {mediaVisible
-                          ? isHe
-                            ? 'הסתר נגן מדיה (עצירה)'
-                            : 'Hide Media Player (Stop)'
-                          : isHe
-                            ? 'הצג נגן מדיה אוטומטי'
-                            : 'Show Auto Media Player'}
+                        {mediaVisible ? 'Hide Media Player (Stop)' : 'Show Auto Media Player'}
                       </span>
                     </span>
                   </button>
@@ -1027,7 +1005,7 @@ export default function App() {
                   >
                     <span className="flex items-center gap-2.5">
                       <SlidersHorizontal size={15} aria-hidden="true" />
-                      <span>{isHe ? 'הגדרות Redline (בסיסי / מתקדם)' : 'Redline Settings (Basic / Pro)'}</span>
+                      <span>Redline Settings (Basic / Pro)</span>
                     </span>
                   </button>
                 </div>
@@ -1039,18 +1017,7 @@ export default function App() {
                   className="inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-[#E53935] px-5 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
                 >
                   <Download size={16} aria-hidden="true" />
-                  <span>
-                    {isHe ? (
-                      <>
-                        הורד ל-
-                        <span dir="ltr" className="inline-block">
-                          Android 12+ ({APP_VERSION_LABEL})
-                        </span>
-                      </>
-                    ) : (
-                      `Download for Android 12+ (${APP_VERSION_LABEL})`
-                    )}
-                  </span>
+                  <span>Download for Android 12+ ({APP_VERSION_LABEL})</span>
                 </a>
               </aside>
             )}

@@ -49,7 +49,7 @@ function loadInitialState(): RedlinePersistedState {
       const mergedSettings: LauncherSettings = {
         ...INITIAL_SETTINGS,
         ...(parsed.settings ?? {}),
-        language: parsed.settings?.language === 'he' ? 'he' : 'en',
+        language: 'en',
         activeModules: {
           ...INITIAL_SETTINGS.activeModules,
           ...(parsed.settings?.activeModules ?? {}),
@@ -150,7 +150,7 @@ export function useRedlineStore() {
   const updateSettings = useCallback((patch: Partial<LauncherSettings>) => {
     setState((prev) => ({
       ...prev,
-      settings: { ...prev.settings, ...patch },
+      settings: { ...prev.settings, ...patch, language: 'en' },
     }));
   }, []);
 
@@ -354,19 +354,37 @@ export function useRedlineStore() {
       }
 
       const nightSchedule = onboarding.focus.schedules.find((s) => s.id === 'night');
+      const mappedThemeMode =
+        onboarding.identity.visualTheme === 'clean_light' ? 'light' : 'dark';
+      const mappedAmoled = onboarding.identity.visualTheme === 'amoled_black';
+
       return {
         ...prev,
         appConfigs: nextConfigs,
         settings: {
           ...prev.settings,
+          language: 'en',
+          clockFormat: onboarding.identity.clockFormat,
+          themeMode: mappedThemeMode,
+          batterySaverEnabled: mappedAmoled,
           showScreenTimeBar: true,
           dailyBudgetMinutes: onboarding.focus.dailyBudgetMinutes,
-          nightLockTime: nightSchedule?.start || prev.settings.nightLockTime,
-          awarenessQuestion: onboarding.focus.awarenessQuestion.trim() || prev.settings.awarenessQuestion,
+          nightLockTime: nightSchedule?.start || onboarding.identity.bedTime || prev.settings.nightLockTime,
+          quietInboxKeywords:
+            onboarding.focus.quietInboxKeywords.length > 0
+              ? [...onboarding.focus.quietInboxKeywords]
+              : prev.settings.quietInboxKeywords,
+          awarenessQuestion:
+            onboarding.focus.awarenessQuestion.trim() || prev.settings.awarenessQuestion,
           activeModules: {
             focus: true,
             nutrition: onboarding.modules.nutrition,
             wardrobe: onboarding.modules.wardrobe,
+          },
+          advancedSettings: {
+            ...prev.settings.advancedSettings,
+            strictZeroBypass: onboarding.focus.strictness === 'strict_zero_bypass',
+            localDnsVpnBlocker: onboarding.focus.blockDistractingWebsites,
           },
           profileAppliedFromSetup: true,
         },

@@ -769,43 +769,6 @@ export function RedlineSettingsScreen({
 
         {section === 'appearance' && (
           <div className="flex flex-col gap-5">
-            {/* Language & Direction (RTL / LTR) */}
-            <div>
-              <div className="mb-2 px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>
-                {strings.languageLabel}
-              </div>
-              <div
-                className="grid grid-cols-2 gap-1.5 rounded-2xl p-1"
-                style={{
-                  backgroundColor: tokens.surfaceBg,
-                  border: `1px solid ${tokens.borderSubtle}`,
-                }}
-              >
-                {(
-                  [
-                    { code: 'en', label: 'English (LTR)' },
-                    { code: 'he', label: isRtl ? 'עברית (RTL)' : 'Hebrew (RTL)' },
-                  ] as const
-                ).map((item) => {
-                  const active = settings.language === item.code;
-                  return (
-                    <button
-                      key={item.code}
-                      type="button"
-                      onClick={() => onUpdateSettings({ language: item.code })}
-                      className="min-h-[42px] rounded-xl text-[13px] font-medium transition-colors"
-                      style={{
-                        backgroundColor: active ? tokens.surfaceElevated : 'transparent',
-                        color: active ? tokens.textPrimary : tokens.textSecondary,
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             {/* Theme Mode */}
             <div>
               <div className="mb-2 px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>

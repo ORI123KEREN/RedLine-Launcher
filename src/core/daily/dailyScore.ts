@@ -259,7 +259,7 @@ export function pickDailyOutfit(params: {
   const pool = filteredCombos.length > 0 ? filteredCombos : combos;
   const chosen = pool[Math.abs(shuffleIndex) % pool.length] ?? combos[0];
 
-  const labels = chosen.map((c) => (isHe ? c.labelHe : c.labelEn));
+  const labels = chosen.map((c) => c.labelEn);
   if (wardrobe.customItems.length > 0 && shuffleIndex % 2 === 1) {
     labels.push(wardrobe.customItems[shuffleIndex % wardrobe.customItems.length]);
   }

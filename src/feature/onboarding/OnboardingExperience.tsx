@@ -1,34 +1,35 @@
 import type { ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
-import type { LanguageCode } from '../../core/model/types';
-import { getActiveOnboardingSteps } from '../../core/onboarding/onboardingStore';
+import { SIX_STEP_ORDER } from '../../core/onboarding/onboardingStore';
 import type {
   AiConfigState,
   DistractingAppId,
   FocusSetupState,
+  IdentitySetupState,
   NutritionSetupState,
   OnboardingState,
   OnboardingStepId,
+  TrainingSetupState,
   UploadedWardrobePhoto,
   WardrobeSetupState,
 } from '../../core/onboarding/types';
 import { LandingHero } from './LandingHero';
-import { Step0Modules } from './Step0Modules';
+import { Step1Identity } from './Step1Identity';
 import { Step1Focus } from './Step1Focus';
 import { Step2Fuel } from './Step2Fuel';
+import { Step4Training } from './Step4Training';
 import { Step3Wardrobe } from './Step3Wardrobe';
-import { Step4AiBrain } from './Step4AiBrain';
 import { Step5Blueprint } from './Step5Blueprint';
 
 interface OnboardingExperienceProps {
-  language: LanguageCode;
   state: OnboardingState;
   phonePreview: ReactNode;
   onSetStep: (step: OnboardingStepId) => void;
-  onToggleModule: (key: 'nutrition' | 'wardrobe') => void;
+  onUpdateIdentity: (patch: Partial<IdentitySetupState>) => void;
   onUpdateFocus: (patch: Partial<FocusSetupState>) => void;
   onToggleBlockedApp: (id: DistractingAppId, defaultLimit: number) => void;
   onUpdateNutrition: (patch: Partial<NutritionSetupState>) => void;
+  onUpdateTraining: (patch: Partial<TrainingSetupState>) => void;
   onUpdateWardrobe: (patch: Partial<WardrobeSetupState>) => void;
   onAddWardrobePhoto: (photo: UploadedWardrobePhoto) => void;
   onRemoveWardrobePhoto: (id: string) => void;
@@ -39,24 +40,24 @@ interface OnboardingExperienceProps {
   onOpenFullLauncher: () => void;
 }
 
-const STEP_LABELS: Record<Exclude<OnboardingStepId, 'landing'>, { he: string; en: string }> = {
-  modules: { he: 'מודולים', en: 'Modules' },
-  focus: { he: 'פוקוס', en: 'Focus' },
-  fuel: { he: 'תזונה', en: 'Fuel' },
-  wardrobe: { he: 'ארון', en: 'Wardrobe' },
-  ai: { he: 'Redline AI', en: 'Redline AI' },
-  blueprint: { he: 'סיכום והורדה', en: 'Blueprint' },
+const STEP_LABELS: Record<Exclude<OnboardingStepId, 'landing'>, string> = {
+  identity: 'Identity',
+  focus: 'Focus',
+  fuel: 'Fuel',
+  training: 'Training',
+  wardrobe: 'Wardrobe',
+  blueprint: 'Blueprint',
 };
 
 export function OnboardingExperience({
-  language,
   state,
   phonePreview,
   onSetStep,
-  onToggleModule,
+  onUpdateIdentity,
   onUpdateFocus,
   onToggleBlockedApp,
   onUpdateNutrition,
+  onUpdateTraining,
   onUpdateWardrobe,
   onAddWardrobePhoto,
   onRemoveWardrobePhoto,
@@ -66,12 +67,8 @@ export function OnboardingExperience({
   onApplyAndOpenLauncher,
   onOpenFullLauncher,
 }: OnboardingExperienceProps) {
-  const isHe = language === 'he';
-  const activeSteps = getActiveOnboardingSteps(state.modules);
+  const activeSteps = SIX_STEP_ORDER;
   const currentStep = state.step;
-
-  const NextIcon = isHe ? ArrowLeft : ArrowRight;
-  const BackIcon = isHe ? ArrowRight : ArrowLeft;
 
   const goToStep = (next: OnboardingStepId) => {
     if (next === 'blueprint') {
@@ -84,15 +81,13 @@ export function OnboardingExperience({
   if (currentStep === 'landing') {
     return (
       <LandingHero
-        language={language}
-        onStartSetup={() => goToStep('modules')}
+        onStartSetup={() => goToStep('identity')}
         onOpenFullLauncher={onOpenFullLauncher}
         phonePreview={phonePreview}
       />
     );
   }
 
-  // Ensure currentStep exists in activeSteps (if user toggled a module off)
   const rawIdx = activeSteps.indexOf(currentStep);
   const currentIdx = rawIdx >= 0 ? rawIdx : 0;
   const resolvedStep = activeSteps[currentIdx];
@@ -107,7 +102,7 @@ export function OnboardingExperience({
 
   return (
     <div className="w-full pb-16">
-      {/* Sticky Dynamic Redline Progress Header */}
+      {/* Sticky 6-Step Redline Progress Header */}
       <div className="sticky top-[57px] z-20 border-b border-white/8 bg-[#0D0E12]/95 backdrop-blur-md">
         <div className="h-[2px] w-full bg-white/8">
           <div
@@ -121,11 +116,12 @@ export function OnboardingExperience({
             {activeSteps.map((stepId, idx) => {
               const isCurrent = stepId === resolvedStep;
               const isDone = idx < currentIdx;
-              const label = STEP_LABELS[stepId as Exclude<OnboardingStepId, 'landing'>];
+              const label = STEP_LABELS[stepId];
               return (
                 <button
                   key={stepId}
                   type="button"
+                  data-testid={`stepper-${stepId}`}
                   onClick={() => goToStep(stepId)}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
                     isCurrent
@@ -146,7 +142,7 @@ export function OnboardingExperience({
                   >
                     {idx + 1}
                   </span>
-                  <span className="hidden sm:inline">{isHe ? label.he : label.en}</span>
+                  <span className="hidden sm:inline">{label}</span>
                 </button>
               );
             })}
@@ -154,20 +150,19 @@ export function OnboardingExperience({
 
           <div className="flex shrink-0 items-center gap-3">
             <span
-              dir="ltr"
               data-testid="step-counter"
               className="font-mono-clock text-[12px] text-[#9CA3AF]"
             >
-              {stepNumber} / {totalSteps}
+              Step {stepNumber} of {totalSteps}
             </span>
             <button
               type="button"
               onClick={onResetOnboarding}
-              title={isHe ? 'איפוס תשובות' : 'Reset answers'}
+              title="Reset answers"
               className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] text-[#9CA3AF] hover:bg-white/5 hover:text-[#F3F4F6]"
             >
               <RotateCcw size={12} aria-hidden="true" />
-              <span className="hidden sm:inline">{isHe ? 'איפוס' : 'Reset'}</span>
+              <span className="hidden sm:inline">Reset</span>
             </button>
           </div>
         </div>
@@ -175,19 +170,17 @@ export function OnboardingExperience({
 
       {/* Active Step Body */}
       <div className="mx-auto w-full max-w-4xl px-5 pt-7">
-        {resolvedStep === 'modules' && (
-          <Step0Modules
-            language={language}
-            modules={state.modules}
+        {resolvedStep === 'identity' && (
+          <Step1Identity
+            identity={state.identity}
             stepIndex={stepNumber}
             totalSteps={totalSteps}
-            onToggleModule={onToggleModule}
+            onUpdate={onUpdateIdentity}
           />
         )}
 
         {resolvedStep === 'focus' && (
           <Step1Focus
-            language={language}
             focus={state.focus}
             stepIndex={stepNumber}
             totalSteps={totalSteps}
@@ -198,7 +191,7 @@ export function OnboardingExperience({
 
         {resolvedStep === 'fuel' && (
           <Step2Fuel
-            language={language}
+            unitSystem={state.identity.unitSystem}
             nutrition={state.nutrition}
             stepIndex={stepNumber}
             totalSteps={totalSteps}
@@ -206,9 +199,17 @@ export function OnboardingExperience({
           />
         )}
 
+        {resolvedStep === 'training' && (
+          <Step4Training
+            training={state.training}
+            stepIndex={stepNumber}
+            totalSteps={totalSteps}
+            onUpdate={onUpdateTraining}
+          />
+        )}
+
         {resolvedStep === 'wardrobe' && (
           <Step3Wardrobe
-            language={language}
             wardrobe={state.wardrobe}
             stepIndex={stepNumber}
             totalSteps={totalSteps}
@@ -218,22 +219,12 @@ export function OnboardingExperience({
           />
         )}
 
-        {resolvedStep === 'ai' && (
-          <Step4AiBrain
-            language={language}
-            aiConfig={state.aiConfig}
-            stepIndex={stepNumber}
-            totalSteps={totalSteps}
-            onUpdate={onUpdateAiConfig}
-          />
-        )}
-
         {resolvedStep === 'blueprint' && (
           <Step5Blueprint
-            language={language}
             state={state}
             stepIndex={stepNumber}
             totalSteps={totalSteps}
+            onUpdateAiConfig={onUpdateAiConfig}
             onEditStep={goToStep}
             onApplyAndTryLauncher={onApplyAndOpenLauncher}
           />
@@ -247,10 +238,8 @@ export function OnboardingExperience({
             data-testid="step-back-btn"
             className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-[#15171E] px-4 text-[14px] font-medium text-[#F3F4F6] transition-colors hover:border-white/20 hover:bg-[#1C1F27]"
           >
-            <BackIcon size={15} aria-hidden="true" />
-            <span>
-              {currentIdx === 0 ? (isHe ? 'דף הבית' : 'Overview') : isHe ? 'חזור' : 'Back'}
-            </span>
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>{currentIdx === 0 ? 'Overview' : 'Back'}</span>
           </button>
 
           {nextStep && nextStep !== 'blueprint' && (
@@ -260,8 +249,8 @@ export function OnboardingExperience({
               data-testid="step-next-btn"
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#E53935] px-6 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
             >
-              <span>{isHe ? 'המשך' : 'Continue'}</span>
-              <NextIcon size={15} aria-hidden="true" />
+              <span>Continue</span>
+              <ArrowRight size={15} aria-hidden="true" />
             </button>
           )}
 
@@ -273,11 +262,7 @@ export function OnboardingExperience({
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#E53935] px-6 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
             >
               <Sparkles size={15} aria-hidden="true" />
-              <span>
-                {isHe
-                  ? 'סיים והפעל את ה-Launcher שלי'
-                  : 'Build Blueprint & Apply to Launcher'}
-              </span>
+              <span>Build Personal OS Blueprint</span>
             </button>
           )}
 
@@ -287,7 +272,7 @@ export function OnboardingExperience({
               onClick={onApplyAndOpenLauncher}
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#E53935] px-5 text-[13px] font-semibold text-white transition-opacity hover:opacity-95"
             >
-              <span>{isHe ? 'נסה את ה-Launcher שלך עכשיו' : 'Try Your Launcher Now'}</span>
+              <span>Open Interactive Launcher</span>
             </button>
           )}
         </div>

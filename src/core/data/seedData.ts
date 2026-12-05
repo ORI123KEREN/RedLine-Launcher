@@ -358,6 +358,7 @@ export function createInitialAppConfigs(): Record<string, AppConfigEntity> {
 
 export const INITIAL_SETTINGS: LauncherSettings = {
   language: 'en',
+  clockFormat: '24h',
   themeMode: 'dark',
   batterySaverEnabled: false,
   accentColor: '#E53935',

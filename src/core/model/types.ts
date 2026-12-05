@@ -97,6 +97,7 @@ export interface ContactItem {
 
 export interface LauncherSettings {
   language: LanguageCode;
+  clockFormat?: '24h' | '12h';
   themeMode: ThemeMode;
   batterySaverEnabled: boolean; // Simulates PowerManager.isPowerSaveMode -> AMOLED #000000 in dark
   accentColor: string;

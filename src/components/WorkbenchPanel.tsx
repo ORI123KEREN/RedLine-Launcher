@@ -2,9 +2,9 @@ import {
   BatteryCharging,
   ChevronDown,
   ChevronUp,
+  Clock,
   CornerUpLeft,
   EyeOff,
-  Languages,
   Moon,
   MoreHorizontal,
   RotateCcw,
@@ -97,19 +97,19 @@ export function WorkbenchPanel({
           </button>
         </div>
 
-        {/* Language, Theme, AMOLED, Zen quick toggles */}
+        {/* Clock format, Theme, AMOLED, Zen quick toggles */}
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() =>
-              onUpdateSettings({ language: settings.language === 'he' ? 'en' : 'he' })
+              onUpdateSettings({ clockFormat: settings.clockFormat === '12h' ? '24h' : '12h' })
             }
             className="flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-[13px] font-medium transition-colors"
             style={{ backgroundColor: tokens.surfaceElevated }}
           >
             <span className="flex items-center gap-2">
-              <Languages size={15} aria-hidden="true" />
-              <span>{settings.language === 'he' ? 'עברית · RTL' : 'English · LTR'}</span>
+              <Clock size={15} aria-hidden="true" />
+              <span>{settings.clockFormat === '12h' ? 'Clock · 12h' : 'Clock · 24h'}</span>
             </span>
           </button>
 

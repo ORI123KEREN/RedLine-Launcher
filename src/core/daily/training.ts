@@ -1,11 +1,9 @@
-import type { WorkoutStyleId } from '../onboarding/types';
+import type { MaxPushUpsBracket, WorkoutStyleId } from '../onboarding/types';
 
 export interface WorkoutExerciseItem {
   id: string;
   titleEn: string;
-  titleHe: string;
   detailEn: string;
-  detailHe: string;
   done: boolean;
   isCustom?: boolean;
 }
@@ -13,46 +11,76 @@ export interface WorkoutExerciseItem {
 export interface WorkoutStyleMeta {
   id: WorkoutStyleId;
   labelEn: string;
-  labelHe: string;
   descEn: string;
-  descHe: string;
 }
 
-export const PUSH_UP_GOAL_PRESETS = [20, 50, 100] as const;
+export const PUSH_UP_GOAL_PRESETS = [20, 50, 100, 150] as const;
 
 export const WORKOUT_STYLES: WorkoutStyleMeta[] = [
   {
     id: 'bodyweight_home',
     labelEn: 'Bodyweight Home',
-    labelHe: 'משקל גוף בבית',
     descEn: 'Push-ups, pull-ups, squats & plank — zero gear',
-    descHe: 'שכיבות סמיכה, מתח, סקוואטים ופלאנק — בלי ציוד',
   },
   {
     id: 'gym_ppl',
     labelEn: 'Gym Push / Pull / Legs',
-    labelHe: 'חדר כושר PPL',
-    descEn: 'Compound lifts & hypertrophy split sets',
-    descHe: 'תרגילים מורכבים וחלוקת דחיפה / משיכה / רגליים',
+    descEn: 'Compound lifts & focused hypertrophy split',
+  },
+  {
+    id: 'upper_lower',
+    labelEn: 'Upper / Lower',
+    descEn: '4-day strength split alternating upper & lower',
   },
   {
     id: 'full_body',
     labelEn: 'Full Body',
-    labelHe: 'גוף מלא (Full Body)',
     descEn: 'Balanced push, pull, legs & core in one session',
-    descHe: 'אימון מאוזן לכל הגוף — דחיפה, משיכה, רגליים וליבה',
   },
   {
-    id: 'cardio_core',
-    labelEn: 'Cardio & Core',
-    labelHe: 'אירובי וליבה',
-    descEn: 'Zone-2 endurance run/ride + core stability',
-    descHe: 'אירובי קצב קבוע + חיזוק ליבה ושריפת קלוריות',
+    id: 'running_hybrid',
+    labelEn: 'Running & Hybrid',
+    descEn: 'Zone-2 mileage paired with functional strength & core',
   },
 ];
 
 export function getWorkoutStyleMeta(style: WorkoutStyleId): WorkoutStyleMeta {
   return WORKOUT_STYLES.find((s) => s.id === style) ?? WORKOUT_STYLES[0];
+}
+
+export interface PushUpSetPlan {
+  sets: number;
+  repsPerSet: number;
+  remainder: number;
+  label: string;
+}
+
+/**
+ * Splits the user's daily push-up goal into realistic working sets
+ * based on their max single-set bracket (~60-70% of max per set so form stays crisp).
+ */
+export function computePushUpSetPlan(
+  dailyGoal: number,
+  maxBracket: MaxPushUpsBracket
+): PushUpSetPlan {
+  const goal = Math.max(5, Math.round(dailyGoal || 50));
+  const targetRepCap: Record<MaxPushUpsBracket, number> = {
+    under_10: 6,
+    '10_20': 12,
+    '20_40': 20,
+    '40_plus': 30,
+  };
+  const cap = targetRepCap[maxBracket] ?? 15;
+  const sets = Math.max(1, Math.ceil(goal / cap));
+  const repsPerSet = Math.floor(goal / sets);
+  const remainder = goal - repsPerSet * sets;
+
+  const label =
+    remainder === 0
+      ? `${sets} × ${repsPerSet} reps`
+      : `${sets - 1} × ${repsPerSet} + ${repsPerSet + remainder} reps`;
+
+  return { sets, repsPerSet, remainder, label };
 }
 
 export function getDefaultWorkoutChecklist(style: WorkoutStyleId): WorkoutExerciseItem[] {
@@ -62,33 +90,52 @@ export function getDefaultWorkoutChecklist(style: WorkoutStyleId): WorkoutExerci
         {
           id: 'ppl_1',
           titleEn: 'Incline DB / Bench Press',
-          titleHe: 'לחיצת חזה / שיפוע עליון',
           detailEn: '4 × 8–10 reps',
-          detailHe: '4 × 8–10 חזרות',
           done: false,
         },
         {
           id: 'ppl_2',
           titleEn: 'Weighted Pull-Ups / Lat Pulldown',
-          titleHe: 'מתח / משיכת פולי עליון',
           detailEn: '4 × 10 reps',
-          detailHe: '4 × 10 חזרות',
           done: false,
         },
         {
           id: 'ppl_3',
           titleEn: 'Barbell Squat / Leg Press',
-          titleHe: 'סקוואט / לחיצת רגליים',
           detailEn: '4 × 8 reps',
-          detailHe: '4 × 8 חזרות',
           done: false,
         },
         {
           id: 'ppl_4',
           titleEn: 'Seated Cable Row & Lateral Raises',
-          titleHe: 'חתירה בכבל והרחקות כתפיים',
           detailEn: '3 × 12 reps',
-          detailHe: '3 × 12 חזרות',
+          done: false,
+        },
+      ];
+    case 'upper_lower':
+      return [
+        {
+          id: 'ul_1',
+          titleEn: 'Overhead Press or Incline Press',
+          detailEn: '4 × 8 reps',
+          done: false,
+        },
+        {
+          id: 'ul_2',
+          titleEn: 'Chest-Supported Row / Pull-Ups',
+          detailEn: '4 × 10 reps',
+          done: false,
+        },
+        {
+          id: 'ul_3',
+          titleEn: 'Back Squat or Romanian Deadlift',
+          detailEn: '4 × 8 reps',
+          done: false,
+        },
+        {
+          id: 'ul_4',
+          titleEn: 'Hanging Knee Raises / Core Finisher',
+          detailEn: '3 × 15 reps',
           done: false,
         },
       ];
@@ -97,68 +144,52 @@ export function getDefaultWorkoutChecklist(style: WorkoutStyleId): WorkoutExerci
         {
           id: 'fb_1',
           titleEn: 'Push-Ups or Bench Press',
-          titleHe: 'שכיבות סמיכה או לחיצת חזה',
           detailEn: '4 × 12 reps',
-          detailHe: '4 × 12 חזרות',
           done: false,
         },
         {
           id: 'fb_2',
           titleEn: 'Pull-Ups or Dumbbell Rows',
-          titleHe: 'מתח או חתירה במשקולות',
           detailEn: '4 × 10 reps',
-          detailHe: '4 × 10 חזרות',
           done: false,
         },
         {
           id: 'fb_3',
           titleEn: 'Goblet Squats / Romanian Deadlift',
-          titleHe: 'סקוואט / דדליפט רומני',
           detailEn: '4 × 10 reps',
-          detailHe: '4 × 10 חזרות',
           done: false,
         },
         {
           id: 'fb_4',
-          titleEn: 'Plank or Hanging Knee Raises',
-          titleHe: 'פלאנק או הרמות ברכיים בתלייה',
-          detailEn: '3 × 45s',
-          detailHe: '3 × 45 שנ׳',
+          titleEn: 'Forearm Plank Hold',
+          detailEn: '3 × 60s',
           done: false,
         },
       ];
-    case 'cardio_core':
+    case 'running_hybrid':
       return [
         {
-          id: 'cc_1',
-          titleEn: 'Zone-2 Run / Cycling',
-          titleHe: 'ריצה או אופניים בקצב קבוע',
-          detailEn: '25 min steady',
-          detailHe: '25 דק׳ רצוף',
+          id: 'rh_1',
+          titleEn: 'Zone-2 Steady Run',
+          detailEn: '30 min conversational pace',
           done: false,
         },
         {
-          id: 'cc_2',
+          id: 'rh_2',
           titleEn: 'Push-Up Burnout Sets',
-          titleHe: 'סטי שכיבות סמיכה',
           detailEn: '3 × 15 reps',
-          detailHe: '3 × 15 חזרות',
           done: false,
         },
         {
-          id: 'cc_3',
-          titleEn: 'Forearm Plank Hold',
-          titleHe: 'פלאנק סטטי',
-          detailEn: '3 × 60s',
-          detailHe: '3 × 60 שנ׳',
+          id: 'rh_3',
+          titleEn: 'Walking Lunges / Split Squats',
+          detailEn: '3 × 12 / leg',
           done: false,
         },
         {
-          id: 'cc_4',
-          titleEn: 'Dead Bugs & Mountain Climbers',
-          titleHe: 'דד-באג ומטפסי הרים',
-          detailEn: '3 × 20 reps',
-          detailHe: '3 × 20 חזרות',
+          id: 'rh_4',
+          titleEn: 'Forearm Plank & Dead Bugs',
+          detailEn: '3 × 45s',
           done: false,
         },
       ];
@@ -168,33 +199,25 @@ export function getDefaultWorkoutChecklist(style: WorkoutStyleId): WorkoutExerci
         {
           id: 'bw_1',
           titleEn: 'Push-Ups',
-          titleHe: 'שכיבות סמיכה',
           detailEn: '4 × 15–20 reps',
-          detailHe: '4 × 15–20 חזרות',
           done: false,
         },
         {
           id: 'bw_2',
           titleEn: 'Pull-Ups / Inverted Rows',
-          titleHe: 'מתח / חתירה אוסטרלית',
           detailEn: '4 × 8–12 reps',
-          detailHe: '4 × 8–12 חזרות',
           done: false,
         },
         {
           id: 'bw_3',
           titleEn: 'Bodyweight Squats',
-          titleHe: 'סקוואטים משקל גוף',
           detailEn: '4 × 20 reps',
-          detailHe: '4 × 20 חזרות',
           done: false,
         },
         {
           id: 'bw_4',
           titleEn: 'Plank Hold',
-          titleHe: 'פלאנק ליבה',
           detailEn: '3 × 60s',
-          detailHe: '3 × 60 שנ׳',
           done: false,
         },
       ];
@@ -230,8 +253,6 @@ export function evaluateTrainingProgress(params: {
   const allExercisesDone = exercisesTotal > 0 && exercisesDone >= exercisesTotal;
   const isTrainingAchieved = params.workoutCompleted || pushUpsGoalMet || allExercisesDone;
 
-  // Score gives a clean 25 baseline at 0 activity, scales with push-ups & checklist,
-  // and hits 100 when workout is completed or both push-up goal & exercises are met.
   let trainingScore = 25;
   if (params.workoutCompleted && pushUpsGoalMet) {
     trainingScore = 100;

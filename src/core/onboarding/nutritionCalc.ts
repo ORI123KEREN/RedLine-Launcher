@@ -60,13 +60,22 @@ export function calculateNutritionTargets(input: NutritionSetupState): Nutrition
     dailyCaloriesKcal = Math.max(1300, Math.round(tdee * 0.82));
   } else if (input.goal === 'lean_bulk') {
     dailyCaloriesKcal = Math.round(tdee * 1.1);
+  } else if (input.goal === 'clean_eating') {
+    dailyCaloriesKcal = Math.round(tdee * 0.96);
   }
   // Round to nearest 10 kcal for clean display
   dailyCaloriesKcal = Math.round(dailyCaloriesKcal / 10) * 10;
 
-  // Protein: 1.8 - 2.1 g/kg depending on goal & high-protein preference
+  // Protein: 1.75 - 2.05 g/kg depending on goal & high-protein preference
   const hasHighProteinPref = input.dietaryPreferences.includes('high_protein');
-  let proteinFactor = input.goal === 'cut' ? 2.05 : input.goal === 'lean_bulk' ? 1.9 : 1.75;
+  let proteinFactor =
+    input.goal === 'cut'
+      ? 2.05
+      : input.goal === 'lean_bulk'
+        ? 1.9
+        : input.goal === 'clean_eating'
+          ? 1.8
+          : 1.75;
   if (hasHighProteinPref) proteinFactor = Math.max(proteinFactor, 2.0);
   const dailyProteinG = Math.round(weightKg * proteinFactor);
 

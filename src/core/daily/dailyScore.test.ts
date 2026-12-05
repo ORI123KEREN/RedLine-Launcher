@@ -10,6 +10,8 @@ import type { WardrobeSetupState } from '../onboarding/types';
 const TEST_WARDROBE: WardrobeSetupState = {
   audienceFilter: 'unisex',
   styleDirection: 'minimal_dark',
+  colorPalette: 'monochrome_black',
+  climateSensitivity: 'balanced',
   ownedItemIds: [
     'top_black_oversized',
     'top_white_fitted',

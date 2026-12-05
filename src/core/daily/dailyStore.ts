@@ -289,9 +289,7 @@ export function useDailyRedlineStore(
       const nextItem: WorkoutExerciseItem = {
         id: `ex_custom_${Date.now()}`,
         titleEn: cleaned,
-        titleHe: cleaned,
         detailEn: 'Custom exercise',
-        detailHe: 'תרגיל מותאם',
         done: false,
         isCustom: true,
       };

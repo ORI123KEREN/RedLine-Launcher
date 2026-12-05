@@ -1,5 +1,5 @@
-import type { LanguageCode } from '../model/types';
 import { calculateNutritionTargets } from './nutritionCalc';
+import { computePushUpSetPlan, getWorkoutStyleMeta } from '../daily/training';
 import {
   WARDROBE_CATALOG,
   type OnboardingState,
@@ -10,15 +10,17 @@ import {
 /** Deterministic, human-readable Setup Code (RL2-XXXX-XXXX) derived from profile content */
 export function generateSetupCode(state: OnboardingState): string {
   const payload = JSON.stringify({
+    id: state.identity,
     m: state.modules,
     b: state.focus.dailyBudgetMinutes,
     a: state.focus.blockedApps,
+    st: state.focus.strictness,
     nm: state.nutrition.mode,
     g: state.nutrition.goal,
     w: state.nutrition.weightKg,
     h: state.nutrition.heightCm,
-    pu: state.nutrition.dailyPushUpsGoal,
-    ws: state.nutrition.workoutStyle,
+    pu: state.training.dailyPushUpsGoal,
+    ws: state.training.workoutStyle,
     s: state.wardrobe.styleDirection,
     i: state.wardrobe.ownedItemIds,
     t: state.aiConfig.tone,
@@ -46,14 +48,11 @@ export function generateSetupCode(state: OnboardingState): string {
   return `RL2-${part(h1)}-${part(h2)}`;
 }
 
-export function resolveOwnedWardrobeLabels(
-  state: OnboardingState,
-  language: LanguageCode
-): string[] {
+export function resolveOwnedWardrobeLabels(state: OnboardingState): string[] {
   const fromCatalog = state.wardrobe.ownedItemIds
     .map((id) => WARDROBE_CATALOG.find((item) => item.id === id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item))
-    .map((item) => (language === 'he' ? item.labelHe : item.labelEn));
+    .map((item) => item.labelEn);
 
   const custom = state.wardrobe.customItems.map((s) => s.trim()).filter(Boolean);
   const uploaded = (state.wardrobe.uploadedPhotos ?? []).map((p) => p.name.trim()).filter(Boolean);
@@ -64,29 +63,47 @@ export function resolveOwnedWardrobeLabels(
  * Builds the clean kotlinx.serialization-ready JSON schema (`redline_profile.json`)
  * for 1-tap Android Room / DataStore import.
  */
-export function buildRedlineExportProfile(
-  state: OnboardingState,
-  language: LanguageCode = 'en'
-): RedlineExportSchema {
-  const targets = calculateNutritionTargets(state.nutrition);
+export function buildRedlineExportProfile(state: OnboardingState): RedlineExportSchema {
+  const targets = calculateNutritionTargets({
+    ...state.nutrition,
+    weeklyTrainingDays: state.training.weeklyTrainingDays,
+  });
   const setupCode = generateSetupCode(state);
-  const items = resolveOwnedWardrobeLabels(state, language);
+  const items = resolveOwnedWardrobeLabels(state);
+  const pushUpPlan = computePushUpSetPlan(
+    state.training.dailyPushUpsGoal,
+    state.training.maxPushUpsInOneSet
+  );
+
+  const blockedApps = [
+    ...state.focus.blockedApps.map((id) => ({
+      id,
+      dailyLimitMinutes: state.focus.perAppLimitsMinutes[id] ?? null,
+    })),
+    ...state.focus.customBlockedApps.map((app) => ({
+      id: app.name,
+      dailyLimitMinutes: app.dailyLimitMinutes,
+    })),
+  ];
 
   return {
     version: '2.0.0',
     setupCode,
     generatedAt: new Date().toISOString(),
+    identity: { ...state.identity },
     modules: { ...state.modules },
     focus: {
+      currentScreenTimeAvg: state.focus.currentScreenTimeAvg,
       dailyBudgetMinutes: state.focus.dailyBudgetMinutes,
-      blockedApps: state.focus.blockedApps.map((id) => ({
-        id,
-        dailyLimitMinutes: state.focus.perAppLimitsMinutes[id] ?? null,
-      })),
+      distractionTriggers: [...state.focus.distractionTriggers],
+      blockedApps,
+      strictness: state.focus.strictness,
       blockShortsAndReels: state.focus.blockShortsAndReels,
       blockDistractingWebsites: state.focus.blockDistractingWebsites,
+      autoZenDuringFocus: state.focus.autoZenDuringFocus,
       syncWithDnd: state.focus.syncWithDnd,
       schedules: state.focus.schedules,
+      quietInboxKeywords: [...state.focus.quietInboxKeywords],
       awarenessQuestion: state.focus.awarenessQuestion.trim(),
     },
     nutrition: {
@@ -98,20 +115,29 @@ export function buildRedlineExportProfile(
       age: state.nutrition.age,
       heightCm: state.nutrition.heightCm,
       weightKg: state.nutrition.weightKg,
-      weeklyTrainingDays: state.nutrition.weeklyTrainingDays,
+      weeklyTrainingDays: state.training.weeklyTrainingDays,
       mealsPerDay: state.nutrition.mealsPerDay,
-      dietaryPreferences: state.nutrition.dietaryPreferences,
+      cookingRatioPct: state.nutrition.cookingRatioPct,
+      biggestStruggle: state.nutrition.biggestStruggle,
+      dietaryPreferences: [...state.nutrition.dietaryPreferences],
       targets,
     },
     training: {
-      dailyPushUpsGoal: state.nutrition.dailyPushUpsGoal,
-      workoutStyle: state.nutrition.workoutStyle,
-      weeklyTrainingDays: state.nutrition.weeklyTrainingDays,
+      fitnessLevel: state.training.fitnessLevel,
+      dailyPushUpsGoal: state.training.dailyPushUpsGoal,
+      maxPushUpsInOneSet: state.training.maxPushUpsInOneSet,
+      pushUpsSetPlan: pushUpPlan.label,
+      workoutStyle: state.training.workoutStyle,
+      weeklyTrainingDays: state.training.weeklyTrainingDays,
+      preferredTime: state.training.preferredTime,
+      equipment: [...state.training.equipment],
     },
     wardrobe: {
       enabled: state.modules.wardrobe,
       audienceFilter: state.wardrobe.audienceFilter,
       styleDirection: state.wardrobe.styleDirection,
+      colorPalette: state.wardrobe.colorPalette,
+      climateSensitivity: state.wardrobe.climateSensitivity,
       city: state.wardrobe.city.trim(),
       weatherAwareEnabled: state.wardrobe.weatherAwareEnabled,
       items,
@@ -123,15 +149,14 @@ export function buildRedlineExportProfile(
   };
 }
 
-function pickBalancedOutfit(state: OnboardingState, language: LanguageCode): string[] {
-  const isHe = language === 'he';
+function pickBalancedOutfit(state: OnboardingState): string[] {
   const ownedCatalog = state.wardrobe.ownedItemIds
     .map((id) => WARDROBE_CATALOG.find((item) => item.id === id))
     .filter((item): item is NonNullable<typeof item> => Boolean(item));
 
   const pickByCat = (cat: 'tops' | 'bottoms' | 'footwear' | 'outerwear') => {
     const found = ownedCatalog.find((i) => i.category === cat);
-    return found ? (isHe ? found.labelHe : found.labelEn) : null;
+    return found ? found.labelEn : null;
   };
 
   const chosen = [
@@ -148,308 +173,203 @@ function pickBalancedOutfit(state: OnboardingState, language: LanguageCode): str
 
   if (chosen.length >= 2) return chosen;
 
-  return isHe
-    ? ['טי-שירט אוברסייז שחורה', 'מכנס מחויט שחור', 'סניקרס לבנות מינימליות']
-    : ['Black Oversized Tee', 'Black Tailored Trousers', 'White Minimal Sneakers'];
+  return ['Black Oversized Tee', 'Black Tailored Trousers', 'White Minimal Sneakers'];
 }
 
+const STRUGGLE_NOTES: Record<OnboardingState['nutrition']['biggestStruggle'], string> = {
+  late_snacking: 'Kitchen closes alongside Night Redline to eliminate late grazing.',
+  low_protein: 'Front-load 35–45g protein at Meal 1 so you never chase macros at night.',
+  skipping_meals: 'Anchor consistent meal windows around your daily schedule.',
+  portion_control: 'Pre-plate measured carb & protein portions before eating.',
+  sugar_cravings: 'Pair high-protein meals with fruit and 3L hydration to flatten cravings.',
+};
+
+const PALETTE_LABELS: Record<OnboardingState['wardrobe']['colorPalette'], string> = {
+  monochrome_black: 'Monochrome / All Black',
+  neutral_denim: 'Neutral & Denim',
+  earth_tones: 'Earth Tones',
+  expressive: 'Expressive',
+};
+
+const CLIMATE_NOTES: Record<OnboardingState['wardrobe']['climateSensitivity'], string> = {
+  runs_cold: 'Includes an easy top layer since you tend to run cold.',
+  balanced: 'Balanced breathability for mild 22°C conditions.',
+  runs_warm: 'Lightweight breathable fabrics prioritized since you run warm.',
+};
+
 /**
- * Primary instant, zero-cost client-side Daily Blueprint generator deeply tailored
- * to the user's exact modules, limits, schedules, nutrition mode, wardrobe, and AI tone.
+ * Instant, 100% client-side Unified Personal OS Blueprint generator tailored
+ * to all 6 questionnaire steps (Identity, Focus, Fuel, Training, Wardrobe, AI Coach).
  */
-export function buildLocalFallbackBlueprint(
-  state: OnboardingState,
-  language: LanguageCode
-): RedlineDailyBlueprint {
-  const isHe = language === 'he';
-  const targets = calculateNutritionTargets(state.nutrition);
-  const rawCity = state.wardrobe.city.trim();
-  const cityMapToEn: Record<string, string> = {
-    'תל אביב': 'Tel Aviv',
-    'תל אביב-יפו': 'Tel Aviv',
-    ירושלים: 'Jerusalem',
-    חיפה: 'Haifa',
-    'באר שבע': "Be'er Sheva",
-  };
-  const cityMapToHe: Record<string, string> = {
-    'tel aviv': 'תל אביב',
-    jerusalem: 'ירושלים',
-    haifa: 'חיפה',
-    "be'er sheva": 'באר שבע',
-  };
-  const city = !rawCity
-    ? isHe
-      ? 'תל אביב'
-      : 'Tel Aviv'
-    : isHe
-      ? (cityMapToHe[rawCity.toLowerCase()] ?? rawCity)
-      : (cityMapToEn[rawCity] ?? rawCity);
+export function buildLocalFallbackBlueprint(state: OnboardingState): RedlineDailyBlueprint {
+  const targets = calculateNutritionTargets({
+    ...state.nutrition,
+    weeklyTrainingDays: state.training.weeklyTrainingDays,
+  });
+  const city = state.wardrobe.city.trim() || 'Tel Aviv';
   const activeSchedules = state.focus.schedules.filter((s) => s.enabled);
 
-  const blockedWithCaps = state.focus.blockedApps.map((id) => {
-    const cap = state.focus.perAppLimitsMinutes[id];
-    const name = id.charAt(0).toUpperCase() + id.slice(1);
-    return cap ? `${name} (${cap}${isHe ? ' דק׳' : 'm'})` : name;
-  });
+  const APP_LABELS: Record<string, string> = {
+    instagram: 'Instagram',
+    tiktok: 'TikTok',
+    youtube: 'YouTube',
+    chrome: 'Chrome',
+    x: 'X',
+    reddit: 'Reddit',
+    snapchat: 'Snapchat',
+  };
+
+  const blockedWithCaps = [
+    ...state.focus.blockedApps.map((id) => {
+      const cap = state.focus.perAppLimitsMinutes[id];
+      const name = APP_LABELS[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
+      return cap ? `${name} (${cap}m)` : name;
+    }),
+    ...state.focus.customBlockedApps.map((c) => `${c.name} (${c.dailyLimitMinutes}m)`),
+  ];
 
   const blockedSummary =
-    blockedWithCaps.length > 0
-      ? blockedWithCaps.join(', ')
-      : isHe
-        ? 'אפליקציות מסיחות'
-        : 'distracting apps';
+    blockedWithCaps.length > 0 ? blockedWithCaps.join(', ') : 'distracting apps';
 
   const scheduleSummary =
     activeSchedules.length > 0
       ? activeSchedules.map((s) => `${s.start}–${s.end}`).join(' · ')
-      : isHe
-        ? 'גמיש לאורך היום'
-        : 'Flexible all-day guard';
+      : 'Flexible all-day guard';
 
-  const pickedOutfit = pickBalancedOutfit(state, language);
-  const isTactical = state.aiConfig.tone === 'tactical_direct';
-
+  const pickedOutfit = pickBalancedOutfit(state);
   const perMealKcal = Math.round(targets.dailyCaloriesKcal / state.nutrition.mealsPerDay);
   const perMealProtein = Math.round(targets.dailyProteinG / state.nutrition.mealsPerDay);
 
   const isSimpleMode = state.nutrition.mode === 'simple';
-  const hasKosher = state.nutrition.dietaryPreferences.includes('kosher');
   const hasVegan = state.nutrition.dietaryPreferences.includes('vegan');
   const hasVeg = state.nutrition.dietaryPreferences.includes('vegetarian');
 
-  const mealExamplesHe = hasVegan
+  const mealExamples = hasVegan
     ? [
-        'טופו צרוב עם טחינה, ירקות ולחם מלא',
-        'קערת קינואה, עדשים שחורות, חומוס ושמן זית',
-        'שייק חלבון צמחי + שיבולת שועל ושקדים',
-        'תבשיל שעועית, בטטה וסלט ירוק',
+        'Seared tofu, tahini, greens & sourdough toast',
+        'Quinoa & black lentil bowl with roasted chickpeas',
+        'Plant protein shake with oats & almonds',
+        'Roasted sweet potato, beans & crisp salad',
+        'Edamame, avocado & whole-grain rice bowl',
       ]
     : hasVeg
       ? [
-          'חביתה מ-3 ביצים, קוטג׳ 5% וירקות טריים',
-          'קערת קינואה, חלומי/גבינה בולגרית וסלט עשיר',
-          'יוגורט חלבון, גרנולה ללא סוכר ופרי',
-          'שקשוקה עם 2 פרוסות כוסמין מלא',
-        ]
-      : hasKosher
-        ? [
-            'ביצים, קוטג׳ 5%, ירקות ו-2 פרוסות לחם מלא (חלבי)',
-            'חזה עוף בגריל, אורז בסמטי וסלט ירוק (בשרי)',
-            'דג סלמון בתנור, בטטה וברוקולי',
-            'יוגורט חלבון עם אגוזים ושיבולת שועל',
-          ]
-        : [
-            'חביתת 3 ביצים, גבינה לבנה/קוטג׳ ולחם מלא',
-            'חזה עוף או דג, אורז/בטטה וסלט עם שמן זית',
-            'סלמון או טונה, ירקות קלויים ופחמימה מדודה',
-            'יוגורט חלבון, פרי וחופן שקדים',
-          ];
-
-  const mealExamplesEn = hasVegan
-    ? [
-        'Seared tofu, tahini, greens, and whole-grain toast',
-        'Quinoa & black lentil bowl with chickpeas and olive oil',
-        'Plant protein shake with oats and almonds',
-        'Roasted sweet potato, beans, and crisp salad',
-      ]
-    : hasVeg
-      ? [
-          '3-egg omelet, cottage cheese, and fresh greens',
-          'Quinoa bowl with halloumi and olive oil dressing',
-          'High-protein Greek yogurt, berries, and oats',
+          '3-egg omelet, cottage cheese & fresh greens',
+          'Quinoa bowl with halloumi & olive oil dressing',
+          'High-protein Greek yogurt, berries & oats',
           'Shakshuka with whole-grain sourdough',
+          'Whey protein shake with banana & almonds',
         ]
       : [
-          '3 eggs, cottage cheese, greens, and whole-grain toast',
-          'Grilled chicken breast, basmati rice, and crisp salad',
-          'Baked salmon, roasted sweet potato, and greens',
-          'High-protein yogurt bowl with berries and almonds',
+          '3 eggs, cottage cheese, greens & whole-grain toast',
+          'Grilled chicken breast, basmati rice & crisp salad',
+          'Baked salmon, roasted sweet potato & broccoli',
+          'High-protein yogurt bowl with berries & almonds',
+          'Lean turkey wrap or whey shake + fruit',
         ];
 
   const mealsList = Array.from({ length: state.nutrition.mealsPerDay }, (_, idx) => {
-    const example = isHe ? mealExamplesHe[idx % mealExamplesHe.length] : mealExamplesEn[idx % mealExamplesEn.length];
+    const example = mealExamples[idx % mealExamples.length];
     if (isSimpleMode && state.nutrition.simpleFocus === 'structured_meals') {
-      return isHe ? `ארוחה ${idx + 1}: ${example}` : `Meal ${idx + 1}: ${example}`;
+      return `Meal ${idx + 1}: ${example}`;
     }
     if (isSimpleMode && state.nutrition.simpleFocus === 'protein_focus') {
-      return isHe
-        ? `ארוחה ${idx + 1} (${perMealProtein}g חלבון): ${example}`
-        : `Meal ${idx + 1} (~${perMealProtein}g protein): ${example}`;
+      return `Meal ${idx + 1} (~${perMealProtein}g protein): ${example}`;
     }
-    return isHe
-      ? `ארוחה ${idx + 1} (~${perMealKcal} קק״ל · ${perMealProtein}g חלבון): ${example}`
-      : `Meal ${idx + 1} (~${perMealKcal} kcal · ${perMealProtein}g protein): ${example}`;
+    return `Meal ${idx + 1} (~${perMealKcal} kcal · ${perMealProtein}g P): ${example}`;
   });
 
-  if (isHe) {
-    const nutritionTitle = !state.modules.nutrition
-      ? 'מודול תזונה כבוי (ניתן להפעיל בכל רגע)'
-      : isSimpleMode && state.nutrition.simpleFocus === 'structured_meals'
-        ? `אכילה מסודרת · ${state.nutrition.mealsPerDay} ארוחות · ${targets.waterLiters}L מים`
-        : isSimpleMode && state.nutrition.simpleFocus === 'protein_focus'
-          ? `דגש על חלבון: ${targets.dailyProteinG}g חלבון · ${targets.waterLiters}L מים`
-          : `${targets.dailyCaloriesKcal.toLocaleString('en-US')} קק״ל · ${targets.dailyProteinG}g חלבון · ${targets.waterLiters}L מים`;
-
-    const crossInsightParts: string[] = [];
-    if (state.modules.wardrobe) {
-      crossInsightParts.push(`בחירת ${pickedOutfit[0]} מראש מורידה עייפות החלטות על הבוקר`);
-    }
-    crossInsightParts.push(
-      `תקציב ${state.focus.dailyBudgetMinutes} דק׳ עם Auto-Zen בחלונות הפוקוס שומר על שליטה מלאה`
-    );
-    if (state.modules.nutrition) {
-      crossInsightParts.push(
-        state.aiConfig.nightRedlineNutritionSync
-          ? 'ונעילת מסכים בלילה מונעת גלילה ונשנוש מאוחר'
-          : `ועוזר לעמוד ב-${state.nutrition.mealsPerDay} ארוחות מסודרות לאורך היום`
-      );
-    }
-
-    return {
-      simulatedWeather: `${city} · 22°C בהיר ונעים`,
-      focusTitle: isTactical
-        ? `גבול קשיח: ${state.focus.dailyBudgetMinutes} דק׳ מסך`
-        : `מסגרת פוקוס מאוזנת: ${state.focus.dailyBudgetMinutes} דק׳`,
-      focusBullets: [
-        `מגבלות פעילות על: ${blockedSummary}.`,
-        state.focus.blockShortsAndReels
-          ? `חסימת Shorts & Reels פעילה · חלונות הגנה: ${scheduleSummary}.`
-          : `מעקב שקט עם Auto-Zen בחלונות: ${scheduleSummary}.`,
-        `שאלת מודעות בפתיחה: "${state.focus.awarenessQuestion || 'האם זה באמת מקדם אותי עכשיו?'}"`,
-      ],
-      nutritionTitle,
-      nutritionMeals: state.modules.nutrition
-        ? mealsList
-        : ['המערכת מתמקדת כרגע בפוקוס וזמן מסך בלבד.'],
-      outfitTitle: state.modules.wardrobe
-        ? `כיוון: ${state.wardrobe.styleDirection.replace(/_/g, ' ')}`
-        : 'מודול סטייל כבוי',
-      outfitItems: state.modules.wardrobe ? pickedOutfit : [],
-      outfitNote: state.modules.wardrobe
-        ? state.wardrobe.weatherAwareEnabled
-          ? `מותאם לטמפרטורה נעימה ב${city} אך ורק מתוך הפריטים שבארון שלך.`
-          : 'נבחר מתוך פריטי הבסיס שסימנת — אפס התלבטות בבוקר.'
-        : 'ניתן להפעיל את הארון הדיגיטלי בכל רגע מתוך הגדרות Redline.',
-      crossSystemInsight: `${crossInsightParts.join(', ')}.`,
-    };
-  }
-
-  const nutritionTitleEn = !state.modules.nutrition
-    ? 'Fuel module off (can enable anytime)'
-    : isSimpleMode && state.nutrition.simpleFocus === 'structured_meals'
-      ? `Structured Eating · ${state.nutrition.mealsPerDay} meals · ${targets.waterLiters}L water`
+  const nutritionTitle =
+    isSimpleMode && state.nutrition.simpleFocus === 'structured_meals'
+      ? `Structured Rhythm · ${state.nutrition.mealsPerDay} meals · ${targets.waterLiters}L H2O`
       : isSimpleMode && state.nutrition.simpleFocus === 'protein_focus'
-        ? `Protein Focus: ${targets.dailyProteinG}g protein · ${targets.waterLiters}L water`
-        : `${targets.dailyCaloriesKcal.toLocaleString('en-US')} kcal · ${targets.dailyProteinG}g Protein · ${targets.waterLiters}L Water`;
+        ? `Protein Focus · ${targets.dailyProteinG}g protein · ${targets.waterLiters}L H2O`
+        : `${targets.dailyCaloriesKcal.toLocaleString('en-US')} kcal · ${targets.dailyProteinG}g Protein · ${targets.waterLiters}L H2O`;
 
-  const crossEnParts: string[] = [];
-  if (state.modules.wardrobe) {
-    crossEnParts.push(`Pre-picking ${pickedOutfit[0]} removes morning decision friction`);
-  }
-  crossEnParts.push(
-    `your ${state.focus.dailyBudgetMinutes}-min screen ceiling with Auto-Zen protects deep work`
+  const pushUpPlan = computePushUpSetPlan(
+    state.training.dailyPushUpsGoal,
+    state.training.maxPushUpsInOneSet
   );
-  if (state.modules.nutrition) {
-    crossEnParts.push(
-      state.aiConfig.nightRedlineNutritionSync
-        ? 'and Night Redline cuts late-night scrolling and snacking triggers together'
-        : `keeping all ${state.nutrition.mealsPerDay} daily meals consistent`
-    );
-  }
+  const styleMeta = getWorkoutStyleMeta(state.training.workoutStyle);
+  const equipLabel =
+    state.training.equipment.length === 0 || state.training.equipment.includes('none')
+      ? 'No equipment required'
+      : state.training.equipment
+          .map((e) => e.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()))
+          .join(', ');
+
+  const focusTitle =
+    state.aiConfig.tone === 'strict_accountability'
+      ? `Zero-Excuse Cap: ${state.focus.dailyBudgetMinutes} min/day`
+      : state.aiConfig.tone === 'tactical_direct'
+        ? `Hard Ceiling: ${state.focus.dailyBudgetMinutes} min/day`
+        : `Balanced Focus Budget: ${state.focus.dailyBudgetMinutes} min/day`;
+
+  const crossSystemInsight =
+    state.aiConfig.tone === 'strict_accountability'
+      ? `No negotiation: keep screens under ${state.focus.dailyBudgetMinutes}m, knock out ${state.training.dailyPushUpsGoal} push-ups (${pushUpPlan.label}), and lock apps at ${state.identity.bedTime} so late-night habits never derail your ${targets.dailyCaloriesKcal} kcal target.`
+      : state.aiConfig.tone === 'calm_coach'
+        ? `Your ${state.identity.wakeTime}–${state.identity.bedTime} rhythm connects smoothly: pre-picked ${pickedOutfit[0]} clears morning friction, ${pushUpPlan.label} push-ups trigger your +250 kcal training fuel buffer, and Auto-Zen protects deep work.`
+        : `System locked: ${state.focus.dailyBudgetMinutes}m screen cap + ${pushUpPlan.label} push-ups + ${targets.dailyCaloriesKcal} kcal fuel (+250 kcal on training days) + ${pickedOutfit[0]} ready by ${state.identity.wakeTime}.`;
 
   return {
     simulatedWeather: `${city} · 22°C Clear`,
-    focusTitle: isTactical
-      ? `Hard Ceiling: ${state.focus.dailyBudgetMinutes} min/day`
-      : `Steady Focus Window: ${state.focus.dailyBudgetMinutes} min/day`,
+    focusTitle,
     focusBullets: [
-      `Active caps on: ${blockedSummary}.`,
-      state.focus.blockShortsAndReels
-        ? `Shorts & Reels blocker armed · Focus windows: ${scheduleSummary}.`
-        : `Silent screen-time bar + Auto-Zen windows: ${scheduleSummary}.`,
-      `Block-screen prompt: "${
-        !state.focus.awarenessQuestion ||
-        state.focus.awarenessQuestion.trim() === 'האם זה באמת מקדם אותי עכשיו?'
-          ? 'Does this move me forward right now?'
-          : state.focus.awarenessQuestion
-      }"`,
+      `Active limits: ${blockedSummary}.`,
+      `${state.focus.strictness === 'strict_zero_bypass' ? 'Zero-Bypass Strict Mode armed' : 'Balanced guardrails active'} · Windows: ${scheduleSummary}.`,
+      `Quiet Inbox bypass: ${state.focus.quietInboxKeywords.slice(0, 4).join(', ') || 'OTP, Urgent'}.`,
+      `Block-screen prompt: "${state.focus.awarenessQuestion || 'Does this move me forward right now?'}"`,
     ],
-    nutritionTitle: nutritionTitleEn,
-    nutritionMeals: state.modules.nutrition
-      ? mealsList
-      : ['Currently running in pure Focus & Redline mode.'],
-    outfitTitle: state.modules.wardrobe
-      ? `Direction: ${state.wardrobe.styleDirection.replace(/_/g, ' ')}`
-      : 'Wardrobe module off',
-    outfitItems: state.modules.wardrobe ? pickedOutfit : [],
-    outfitNote: state.modules.wardrobe
-      ? state.wardrobe.weatherAwareEnabled
-        ? `Matched to mild weather in ${city} strictly from your owned closet.`
-        : 'Assembled from your owned basics — zero morning guesswork.'
-      : 'Enable Wardrobe anytime inside Redline settings.',
-    crossSystemInsight: `${crossEnParts.join(', ')}.`,
+    nutritionTitle,
+    nutritionMeals: [...mealsList.slice(0, 3), STRUGGLE_NOTES[state.nutrition.biggestStruggle]],
+    trainingTitle: `${styleMeta.labelEn} · ${state.training.weeklyTrainingDays}×/week (${state.training.preferredTime})`,
+    trainingPushUpsPlan: `${state.training.dailyPushUpsGoal} reps/day → ${pushUpPlan.label}`,
+    trainingBullets: [
+      `Level: ${state.training.fitnessLevel.charAt(0).toUpperCase() + state.training.fitnessLevel.slice(1)} · Gear: ${equipLabel}.`,
+      `Auto-sync: Hitting ${state.training.dailyPushUpsGoal} push-ups or completing a session adds +250 kcal & +20g protein in Fuel.`,
+    ],
+    outfitTitle: `${state.wardrobe.styleDirection.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} · ${PALETTE_LABELS[state.wardrobe.colorPalette]}`,
+    outfitItems: pickedOutfit,
+    outfitNote: `${CLIMATE_NOTES[state.wardrobe.climateSensitivity]} Selected strictly from your owned closet.`,
+    crossSystemInsight,
   };
 }
 
 /**
- * Instant zero-cost local advisor reply for the interactive sandbox so public visitors
- * always get immediate, profile-aware answers even without burning API quota.
+ * Instant zero-cost local advisor reply for the interactive sandbox.
  */
-export function buildLocalAdvisorReply(
-  state: OnboardingState,
-  question: string,
-  language: LanguageCode
-): string {
-  const isHe = language === 'he';
-  const targets = calculateNutritionTargets(state.nutrition);
-  const outfit = pickBalancedOutfit(state, language);
+export function buildLocalAdvisorReply(state: OnboardingState, question: string): string {
+  const targets = calculateNutritionTargets({
+    ...state.nutrition,
+    weeklyTrainingDays: state.training.weeklyTrainingDays,
+  });
+  const outfit = pickBalancedOutfit(state);
+  const pushUpPlan = computePushUpSetPlan(
+    state.training.dailyPushUpsGoal,
+    state.training.maxPushUpsInOneSet
+  );
   const q = question.toLowerCase();
 
-  const asksReset =
-    q.includes('חרג') ||
-    q.includes('יוטיוב') ||
-    q.includes('over') ||
-    q.includes('youtube') ||
-    q.includes('reset');
-
+  const asksReset = q.includes('over') || q.includes('youtube') || q.includes('reset');
   if (asksReset) {
-    if (isHe) {
-      return [
-        `• פוקוס מיידי: הפעל מצב פוקוס (Auto-Zen) לשעה הקרובה ונעל את ${state.focus.blockedApps.slice(0, 2).join(' ו-') || 'האפליקציות המסיחות'} כדי להישאר בתוך ${state.focus.dailyBudgetMinutes} דק׳.`,
-        state.modules.nutrition
-          ? `• תיקון תזונה: לא מקזזים בקיצוניות — הארוחה הבאה תהיה נקייה ועשירה בחלבון (~45g) + ליטר מים כדי להישאר קרוב ל-${targets.dailyCaloriesKcal} קק״ל.`
-          : '• אנרגיה: קח 5 דקות הפסקה מהמסך וכוס מים קרים לאיפוס.',
-        '• הערב: חלון הלילה יינעל אוטומטית כדי שתקום מחר עם יום נקי.',
-      ].join('\n');
-    }
+    const toneLead =
+      state.aiConfig.tone === 'strict_accountability'
+        ? 'Reset immediately — no excuses:'
+        : state.aiConfig.tone === 'calm_coach'
+          ? 'Clean reset for the rest of today:'
+          : 'Tactical reset:';
     return [
-      `• Immediate Focus Reset: Toggle Focus Mode (Auto-Zen) for the next 60 minutes to protect your ${state.focus.dailyBudgetMinutes}m daily budget.`,
-      state.modules.nutrition
-        ? `• Fuel Correction: Don't starve — make your next meal clean protein (~45g) plus 1L water to stay aligned with ${targets.dailyCaloriesKcal} kcal.`
-        : '• Energy Reset: Step away from screens for 5 minutes with a full glass of water.',
-      '• Tonight: Let your Night Redline schedule lock distractions automatically.',
-    ].join('\n');
-  }
-
-  if (isHe) {
-    return [
-      state.modules.wardrobe
-        ? `• לבוש מותאם מהארון שלך: ${outfit.slice(0, 3).join(' + ')}${outfit[3] ? ` (ומעל ${outfit[3]} לקור)` : ''}.`
-        : '• לבוש: שכבות נוחות שמתאימות לאימון ולמזג האוויר בחוץ.',
-      state.modules.nutrition
-        ? `• אחרי האימון: ארוחה עם ~${Math.round(targets.dailyProteinG / state.nutrition.mealsPerDay)}g חלבון ופחמימה מדודה מתוך יעד ה-${targets.dailyCaloriesKcal} קק״ל, פלוס השלמה ל-${targets.waterLiters}L מים.`
-        : '• התאוששות: הקפד על ארוחה עתירת חלבון ושתיית מים מיד אחרי האימון.',
-      `• משמעת Redline: סיים אימון בלי להישאב לגלילה — תקרת המסך שלך להיום היא ${state.focus.dailyBudgetMinutes} דק׳.`,
+      toneLead,
+      `• Focus: Activate Auto-Zen for the next 60 minutes to protect your ${state.focus.dailyBudgetMinutes}m cap.`,
+      `• Training: Knock out 1 set of ${pushUpPlan.repsPerSet} push-ups right now to break screen inertia.`,
+      `• Fuel: Make your next meal clean protein (~${Math.round(targets.dailyProteinG / state.nutrition.mealsPerDay)}g) + 1L water within ${targets.dailyCaloriesKcal} kcal.`,
     ].join('\n');
   }
 
   return [
-    state.modules.wardrobe
-      ? `• Outfit from your closet: ${outfit.slice(0, 3).join(' + ')}${outfit[3] ? ` layered with ${outfit[3]}` : ''}.`
-      : '• Outfit: Clean athletic layers suited for cool evening air.',
-    state.modules.nutrition
-      ? `• Post-Training Fuel: Hit ~${Math.round(targets.dailyProteinG / state.nutrition.mealsPerDay)}g clean protein + measured carbs within your ${targets.dailyCaloriesKcal} kcal target, plus ${targets.waterLiters}L water.`
-      : '• Recovery: Prioritize a clean high-protein meal and hydration right after training.',
-    `• Redline Guardrail: Protect your ${state.focus.dailyBudgetMinutes}m screen budget after the session.`,
+    `• Outfit from your closet: ${outfit.slice(0, 3).join(' + ')}${outfit[3] ? ` layered with ${outfit[3]}` : ''}.`,
+    `• Push-Up & Workout Plan: ${pushUpPlan.label} (${state.training.dailyPushUpsGoal}/day) + ${getWorkoutStyleMeta(state.training.workoutStyle).labelEn}.`,
+    `• Post-Training Fuel: Training Day adds +250 kcal & +20g protein (${targets.dailyCaloriesKcal + 250} kcal / ${targets.dailyProteinG + 20}g total).`,
   ].join('\n');
 }

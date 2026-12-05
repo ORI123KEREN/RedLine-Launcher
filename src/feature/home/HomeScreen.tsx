@@ -138,12 +138,15 @@ export function HomeScreen({
     onOpenLongPressMenu();
   };
 
-  const isHe = settings.language === 'he';
-  const hh = String(now.getHours()).padStart(2, '0');
+  const rawHours = now.getHours();
+  const is12h = settings.clockFormat === '12h';
+  const displayHour = is12h ? rawHours % 12 || 12 : rawHours;
+  const amPm = is12h ? (rawHours >= 12 ? 'PM' : 'AM') : '';
+  const hh = is12h ? String(displayHour) : String(displayHour).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
   const ss = String(now.getSeconds()).padStart(2, '0');
 
-  const formattedDate = new Intl.DateTimeFormat(isHe ? 'he-IL' : 'en-US', {
+  const formattedDate = new Intl.DateTimeFormat('en-US', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -197,7 +200,7 @@ export function HomeScreen({
           <button
             type="button"
             onClick={onClockTap}
-            aria-label={`${hh}:${mm}:${ss}`}
+            aria-label={`${hh}:${mm}:${ss}${amPm ? ` ${amPm}` : ''}`}
             className="group -mx-1 rounded-xl px-1 py-0.5 text-start transition-opacity hover:opacity-85 active:opacity-70 focus-visible:outline-2"
             style={{ outlineColor: tokens.accentColor }}
           >
@@ -219,6 +222,14 @@ export function HomeScreen({
               >
                 {ss}
               </span>
+              {amPm && (
+                <span
+                  className="ms-1.5 text-[12px] font-semibold tracking-wider"
+                  style={{ color: tokens.textMuted }}
+                >
+                  {amPm}
+                </span>
+              )}
             </div>
           </button>
 
@@ -282,10 +293,10 @@ export function HomeScreen({
               <Shield size={15} style={{ color: tokens.accentColor }} className="shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <div className="truncate text-[12px] font-semibold">
-                  {isHe ? 'מצב פוקוס פעיל · Auto-Zen' : 'Focus Mode Active · Auto-Zen'}
+                  Focus Mode Active · Auto-Zen
                 </div>
                 <div className="truncate text-[11px]" style={{ color: tokens.textSecondary }}>
-                  {isHe ? 'המועדפים מוסתרים עד סיום הפוקוס' : 'Favorites hidden until Focus ends'}
+                  Favorites hidden until Focus ends
                 </div>
               </div>
             </div>
@@ -298,7 +309,7 @@ export function HomeScreen({
                 color: tokens.textPrimary,
               }}
             >
-              {isHe ? 'סיים' : 'End'}
+              End
             </button>
           </div>
         )}
@@ -328,7 +339,7 @@ export function HomeScreen({
                 type="button"
                 onClick={onToggleMediaPlay}
                 data-testid="media-play-pause-btn"
-                aria-label={mediaPlaying ? (isHe ? 'השהה' : 'Pause') : isHe ? 'נגן' : 'Play'}
+                aria-label={mediaPlaying ? 'Pause' : 'Play'}
                 className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/10"
                 style={{ color: tokens.textPrimary }}
               >
@@ -338,7 +349,7 @@ export function HomeScreen({
                 type="button"
                 onClick={onNextTrack}
                 data-testid="media-next-btn"
-                aria-label={isHe ? 'רצועה הבאה' : 'Next track'}
+                aria-label="Next track"
                 className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/10"
                 style={{ color: tokens.textSecondary }}
               >
@@ -348,7 +359,7 @@ export function HomeScreen({
                 type="button"
                 onClick={onStopMedia}
                 data-testid="media-stop-btn"
-                aria-label={isHe ? 'עצור והסתר נגן' : 'Stop and hide player'}
+                aria-label="Stop and hide player"
                 className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/10"
                 style={{ color: tokens.textSecondary }}
               >
