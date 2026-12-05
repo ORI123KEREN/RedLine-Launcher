@@ -101,7 +101,10 @@ export default function App() {
   } = useRedlineStore();
 
   const onboarding = useOnboardingStore();
-  const daily = useDailyRedlineStore();
+  const daily = useDailyRedlineStore({
+    workoutStyle: onboarding.state.nutrition.workoutStyle,
+    pushUpsGoal: onboarding.state.nutrition.dailyPushUpsGoal,
+  });
 
   const { settings, folders } = state;
   const strings = STRINGS[settings.language];
@@ -564,12 +567,23 @@ export default function App() {
         outfitConfirmed: Boolean(daily.today.confirmedOutfitItemIds),
         tasksTotal: daily.today.tasks.length,
         tasksCompleted: daily.today.tasks.filter((t) => t.done).length,
+        training: {
+          pushUpsDone: daily.today.pushUpsDone,
+          pushUpsGoal: onboarding.state.nutrition.dailyPushUpsGoal,
+          exercisesDone: daily.today.workoutExercises.filter((ex) => ex.done).length,
+          exercisesTotal: daily.today.workoutExercises.length,
+          workoutCompleted: daily.today.workoutCompleted,
+        },
       }),
     [
       effectiveModules,
       daily.today.usedScreenMinutes,
       daily.today.confirmedOutfitItemIds,
       daily.today.tasks,
+      daily.today.pushUpsDone,
+      daily.today.workoutExercises,
+      daily.today.workoutCompleted,
+      onboarding.state.nutrition.dailyPushUpsGoal,
       settings.dailyBudgetMinutes,
       consumedCalories,
       todayTargetCalories,
@@ -595,6 +609,12 @@ export default function App() {
       compact={compact}
       modules={effectiveModules}
       trainingDay={daily.today.trainingDay}
+      workoutStyle={onboarding.state.nutrition.workoutStyle}
+      pushUpsDone={daily.today.pushUpsDone}
+      pushUpsGoal={onboarding.state.nutrition.dailyPushUpsGoal}
+      canUndoPushUps={daily.today.pushUpsHistory.length > 0}
+      workoutExercises={daily.today.workoutExercises}
+      workoutCompleted={daily.today.workoutCompleted}
       dailyBudgetMinutes={settings.dailyBudgetMinutes}
       usedScreenMinutes={daily.today.usedScreenMinutes}
       nightLockTime={settings.nightLockTime}
@@ -608,6 +628,12 @@ export default function App() {
       scoreBreakdown={scoreBreakdown}
       streakDays={streakDays}
       onToggleTrainingDay={daily.toggleTrainingDay}
+      onAddPushUps={daily.addPushUps}
+      onUndoPushUps={daily.undoPushUps}
+      onToggleWorkoutExercise={daily.toggleWorkoutExercise}
+      onAddCustomExercise={daily.addCustomExercise}
+      onDeleteWorkoutExercise={daily.deleteWorkoutExercise}
+      onToggleCompleteWorkout={daily.toggleCompleteWorkout}
       onLogMealText={(txt) => daily.logMealFromText(txt, settings.language)}
       onLogMealPreset={(preset) => daily.logMealPreset(preset, settings.language)}
       onDeleteMeal={daily.deleteMeal}

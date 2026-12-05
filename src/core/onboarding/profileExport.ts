@@ -17,6 +17,8 @@ export function generateSetupCode(state: OnboardingState): string {
     g: state.nutrition.goal,
     w: state.nutrition.weightKg,
     h: state.nutrition.heightCm,
+    pu: state.nutrition.dailyPushUpsGoal,
+    ws: state.nutrition.workoutStyle,
     s: state.wardrobe.styleDirection,
     i: state.wardrobe.ownedItemIds,
     t: state.aiConfig.tone,
@@ -100,6 +102,11 @@ export function buildRedlineExportProfile(
       mealsPerDay: state.nutrition.mealsPerDay,
       dietaryPreferences: state.nutrition.dietaryPreferences,
       targets,
+    },
+    training: {
+      dailyPushUpsGoal: state.nutrition.dailyPushUpsGoal,
+      workoutStyle: state.nutrition.workoutStyle,
+      weeklyTrainingDays: state.nutrition.weeklyTrainingDays,
     },
     wardrobe: {
       enabled: state.modules.wardrobe,

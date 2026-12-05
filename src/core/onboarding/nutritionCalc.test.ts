@@ -14,6 +14,8 @@ test('calculates Mifflin-St Jeor BMR, TDEE, Cut/Maintain/Bulk calories, protein,
     heightCm: 178,
     weightKg: 78,
     weeklyTrainingDays: 4,
+    dailyPushUpsGoal: 50,
+    workoutStyle: 'bodyweight_home',
     dietaryPreferences: ['high_protein'],
     mealsPerDay: 3,
   };
@@ -41,6 +43,8 @@ test('supports weight-free Simple Mode (structured meals, protein focus, and man
     heightCm: 165,
     weightKg: 60,
     weeklyTrainingDays: 3,
+    dailyPushUpsGoal: 50,
+    workoutStyle: 'bodyweight_home',
     dietaryPreferences: [],
     mealsPerDay: 3,
   };
@@ -67,6 +71,8 @@ test('clamps extreme inputs safely without NaN', () => {
     heightCm: 0,
     weightKg: -10,
     weeklyTrainingDays: 99,
+    dailyPushUpsGoal: 50,
+    workoutStyle: 'bodyweight_home',
     dietaryPreferences: [],
     mealsPerDay: 2,
   });

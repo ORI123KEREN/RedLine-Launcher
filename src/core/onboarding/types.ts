@@ -34,6 +34,7 @@ export type NutritionGoal = 'cut' | 'maintain' | 'lean_bulk';
 export type BiologicalSex = 'male' | 'female';
 export type NutritionMode = 'exact' | 'simple';
 export type SimpleNutritionFocus = 'structured_meals' | 'protein_focus' | 'manual_calories';
+export type WorkoutStyleId = 'bodyweight_home' | 'gym_ppl' | 'full_body' | 'cardio_core';
 
 export type DietaryPrefId =
   | 'kosher'
@@ -53,6 +54,8 @@ export interface NutritionSetupState {
   heightCm: number;
   weightKg: number;
   weeklyTrainingDays: number; // 0 - 7
+  dailyPushUpsGoal: number; // e.g. 20 / 50 / 100 / custom
+  workoutStyle: WorkoutStyleId;
   dietaryPreferences: DietaryPrefId[];
   mealsPerDay: 2 | 3 | 4;
 }
@@ -163,6 +166,11 @@ export interface RedlineExportSchema {
     mealsPerDay: 2 | 3 | 4;
     dietaryPreferences: DietaryPrefId[];
     targets: NutritionTargets;
+  };
+  training: {
+    dailyPushUpsGoal: number;
+    workoutStyle: WorkoutStyleId;
+    weeklyTrainingDays: number;
   };
   wardrobe: {
     enabled: boolean;

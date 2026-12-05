@@ -4,6 +4,7 @@ import {
   type WardrobeSetupState,
 } from '../onboarding/types';
 import type { LanguageCode } from '../model/types';
+import { evaluateTrainingProgress } from './training';
 
 export interface DailyOutfitSuggestion {
   itemIds: string[];
@@ -27,6 +28,13 @@ export interface DailyScoreInputs {
   outfitConfirmed: boolean;
   tasksTotal: number;
   tasksCompleted: number;
+  training?: {
+    pushUpsDone: number;
+    pushUpsGoal: number;
+    exercisesDone: number;
+    exercisesTotal: number;
+    workoutCompleted: boolean;
+  };
 }
 
 export interface DailyScoreBreakdown {
@@ -34,6 +42,7 @@ export interface DailyScoreBreakdown {
   focusOnTrack: boolean;
   fuelOnTrack: boolean | null;
   wardrobeOnTrack: boolean | null;
+  trainingOnTrack: boolean | null;
   tasksRatio: number; // 0 - 1
   hasRedlineBreach: boolean;
 }
@@ -120,6 +129,13 @@ export function calculateDailyRedlineScore(inputs: DailyScoreInputs): DailyScore
     weights.push({ weight: 15, value: inputs.outfitConfirmed ? 100 : 25 });
   }
 
+  let trainingOnTrack: boolean | null = null;
+  if (inputs.training) {
+    const trainingEval = evaluateTrainingProgress(inputs.training);
+    trainingOnTrack = trainingEval.isTrainingAchieved;
+    weights.push({ weight: 15, value: trainingEval.trainingScore });
+  }
+
   const totalWeight = weights.reduce((sum, w) => sum + w.weight, 0);
   const weightedSum = weights.reduce((sum, w) => sum + w.weight * w.value, 0);
   const score = Math.max(0, Math.min(100, Math.round(weightedSum / totalWeight)));
@@ -129,6 +145,7 @@ export function calculateDailyRedlineScore(inputs: DailyScoreInputs): DailyScore
     focusOnTrack,
     fuelOnTrack,
     wardrobeOnTrack,
+    trainingOnTrack,
     tasksRatio,
     hasRedlineBreach,
   };

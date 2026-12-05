@@ -15,8 +15,10 @@ import {
   Undo2,
 } from 'lucide-react';
 import type { LanguageCode, ShadeTaskItem } from '../../core/model/types';
+import type { WorkoutStyleId } from '../../core/onboarding/types';
 import type { MealPresetItem } from '../../core/daily/mealParser';
 import type { LoggedMealEntry } from '../../core/daily/dailyStore';
+import type { WorkoutExerciseItem } from '../../core/daily/training';
 import {
   TRAINING_DAY_CALORIE_BOOST,
   TRAINING_DAY_PROTEIN_BOOST,
@@ -24,6 +26,7 @@ import {
   type DailyScoreBreakdown,
   type StreakDay,
 } from '../../core/daily/dailyScore';
+import { TrainingDailyCard } from './TrainingDailyCard';
 
 interface RedlineDailyHubProps {
   language: LanguageCode;
@@ -34,6 +37,12 @@ interface RedlineDailyHubProps {
     wardrobe: boolean;
   };
   trainingDay: boolean;
+  workoutStyle: WorkoutStyleId;
+  pushUpsDone: number;
+  pushUpsGoal: number;
+  canUndoPushUps: boolean;
+  workoutExercises: WorkoutExerciseItem[];
+  workoutCompleted: boolean;
   dailyBudgetMinutes: number;
   usedScreenMinutes: number;
   nightLockTime: string;
@@ -47,6 +56,12 @@ interface RedlineDailyHubProps {
   scoreBreakdown: DailyScoreBreakdown;
   streakDays: StreakDay[];
   onToggleTrainingDay: () => void;
+  onAddPushUps: (amount: number) => void;
+  onUndoPushUps: () => void;
+  onToggleWorkoutExercise: (id: string) => void;
+  onAddCustomExercise: (title: string) => void;
+  onDeleteWorkoutExercise: (id: string) => void;
+  onToggleCompleteWorkout: () => void;
   onLogMealText: (text: string) => void;
   onLogMealPreset: (preset: MealPresetItem) => void;
   onDeleteMeal: (mealId: string) => void;
@@ -63,6 +78,12 @@ export function RedlineDailyHub({
   compact = false,
   modules,
   trainingDay,
+  workoutStyle,
+  pushUpsDone,
+  pushUpsGoal,
+  canUndoPushUps,
+  workoutExercises,
+  workoutCompleted,
   dailyBudgetMinutes,
   usedScreenMinutes,
   nightLockTime,
@@ -76,6 +97,12 @@ export function RedlineDailyHub({
   scoreBreakdown,
   streakDays,
   onToggleTrainingDay,
+  onAddPushUps,
+  onUndoPushUps,
+  onToggleWorkoutExercise,
+  onAddCustomExercise,
+  onDeleteWorkoutExercise,
+  onToggleCompleteWorkout,
   onLogMealText,
   onLogMealPreset,
   onDeleteMeal,
@@ -210,6 +237,16 @@ export function RedlineDailyHub({
                     </span>
                   </span>
                 )}
+                <span className="inline-flex items-center gap-1">
+                  <Dumbbell
+                    size={12}
+                    className={scoreBreakdown.trainingOnTrack ? 'text-emerald-400' : 'text-[#9CA3AF]'}
+                    aria-hidden="true"
+                  />
+                  <span dir="ltr" className="font-mono-clock">
+                    {pushUpsDone}/{pushUpsGoal}
+                  </span>
+                </span>
                 {modules.wardrobe && (
                   <span className="inline-flex items-center gap-1">
                     <Shirt
@@ -273,7 +310,26 @@ export function RedlineDailyHub({
         </div>
       </section>
 
-      {/* ==================== 2. FUEL — 3-SECOND MEAL QUICK LOG ==================== */}
+      {/* ==================== 2. TRAINING & PUSH-UPS ==================== */}
+      <TrainingDailyCard
+        language={language}
+        compact={compact}
+        workoutStyle={workoutStyle}
+        pushUpsDone={pushUpsDone}
+        pushUpsGoal={pushUpsGoal}
+        canUndoPushUps={canUndoPushUps}
+        exercises={workoutExercises}
+        workoutCompleted={workoutCompleted}
+        trainingDayActive={trainingDay}
+        onAddPushUps={onAddPushUps}
+        onUndoPushUps={onUndoPushUps}
+        onToggleExercise={onToggleWorkoutExercise}
+        onAddCustomExercise={onAddCustomExercise}
+        onDeleteExercise={onDeleteWorkoutExercise}
+        onToggleCompleteWorkout={onToggleCompleteWorkout}
+      />
+
+      {/* ==================== 3. FUEL — 3-SECOND MEAL QUICK LOG ==================== */}
       {modules.nutrition && (
         <section
           data-testid="fuel-quick-log-card"

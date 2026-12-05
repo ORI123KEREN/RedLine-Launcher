@@ -56,6 +56,8 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
     heightCm: 178,
     weightKg: 78,
     weeklyTrainingDays: 4,
+    dailyPushUpsGoal: 50,
+    workoutStyle: 'bodyweight_home',
     dietaryPreferences: ['high_protein'],
     mealsPerDay: 3,
   },
