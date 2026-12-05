@@ -102,7 +102,6 @@ export type AiTone = 'tactical_direct' | 'calm_coach';
 
 export interface AiConfigState {
   tone: AiTone;
-  morningSync: boolean;
   trainingFuelStyleSync: boolean;
   nightRedlineNutritionSync: boolean;
 }
@@ -228,7 +227,9 @@ export const WARDROBE_CATALOG: WardrobeCatalogItem[] = [
   { id: 'out_trench_coat', category: 'outerwear', audience: ['women', 'unisex'], labelHe: 'מעיל טרנץ׳ קלאסי', labelEn: 'Classic Trench Coat' },
 ];
 
+export const APK_DOWNLOAD_FILENAME = 'redline-2.0.apk';
+
 export const APK_DOWNLOAD_URL =
-  'https://github.com/redline-os/redline-launcher/releases/latest/download/redline-2.0-stage1.apk';
+  'https://github.com/ori123keren/RedLine-Launcher/releases/latest/download/redline-2.0.apk';
 
 export const APP_VERSION_LABEL = 'v2.0';

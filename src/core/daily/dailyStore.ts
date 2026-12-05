@@ -20,7 +20,6 @@ export interface LoggedMealEntry {
 
 export interface DailyDayRecord {
   dateKey: string;
-  morningBriefingDismissed: boolean;
   trainingDay: boolean;
   outfitShuffleIndex: number;
   confirmedOutfitItemIds: string[] | null;
@@ -60,7 +59,6 @@ export const INITIAL_DAILY_TASKS: ShadeTaskItem[] = [
 function createEmptyDay(dateKey: string): DailyDayRecord {
   return {
     dateKey,
-    morningBriefingDismissed: false,
     trainingDay: false,
     outfitShuffleIndex: 0,
     confirmedOutfitItemIds: null,
@@ -145,14 +143,6 @@ export function useDailyRedlineStore() {
     },
     []
   );
-
-  const dismissMorningBriefing = useCallback(() => {
-    updateToday((d) => ({ ...d, morningBriefingDismissed: true }));
-  }, [updateToday]);
-
-  const reopenMorningBriefing = useCallback(() => {
-    updateToday((d) => ({ ...d, morningBriefingDismissed: false }));
-  }, [updateToday]);
 
   const toggleTrainingDay = useCallback(() => {
     updateToday((d) => ({ ...d, trainingDay: !d.trainingDay }));
@@ -295,8 +285,6 @@ export function useDailyRedlineStore() {
     yesterdayOutfitItemIds,
     streakHistory: store.streakHistory,
     allMealPresets,
-    dismissMorningBriefing,
-    reopenMorningBriefing,
     toggleTrainingDay,
     shuffleOutfit,
     confirmOutfit,

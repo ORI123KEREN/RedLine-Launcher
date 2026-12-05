@@ -53,8 +53,6 @@ interface LauncherPhoneFrameProps {
   currentTrack: MediaTrackPreview;
   tasks: ShadeTaskItem[];
   quietInbox: QuietInboxItem[];
-  dailyScore?: number;
-  morningBriefingDismissed?: boolean;
   redlineHubContent?: ReactNode;
   onToggleMediaPlay: () => void;
   onNextTrack: () => void;
@@ -63,7 +61,6 @@ interface LauncherPhoneFrameProps {
   onToggleFocusMode: () => void;
   onToggleTaskDone: (taskId: string) => void;
   onClearQuietInbox: () => void;
-  onOpenMorningBriefing?: () => void;
   onToggleModule?: (mod: 'nutrition' | 'wardrobe') => void;
   onExportProfileJson?: () => void;
   onImportProfileJson?: (rawJson: string) => boolean;
@@ -125,8 +122,6 @@ export function LauncherPhoneFrame({
   currentTrack,
   tasks,
   quietInbox,
-  dailyScore,
-  morningBriefingDismissed,
   redlineHubContent,
   onToggleMediaPlay,
   onNextTrack,
@@ -135,7 +130,6 @@ export function LauncherPhoneFrame({
   onToggleFocusMode,
   onToggleTaskDone,
   onClearQuietInbox,
-  onOpenMorningBriefing,
   onToggleModule,
   onExportProfileJson,
   onImportProfileJson,
@@ -323,8 +317,6 @@ export function LauncherPhoneFrame({
         mediaVisible={mediaVisible}
         tasks={tasks}
         quietInbox={quietInbox}
-        dailyScore={dailyScore}
-        morningBriefingDismissed={morningBriefingDismissed}
         tokens={tokens}
         strings={strings}
         onToggleBatterySaver={() =>
@@ -334,7 +326,6 @@ export function LauncherPhoneFrame({
         onToggleMediaVisible={onToggleMediaVisible}
         onToggleTaskDone={onToggleTaskDone}
         onClearQuietInbox={onClearQuietInbox}
-        onOpenMorningBriefing={onOpenMorningBriefing}
         onClose={() => onSetShadeOpen(false)}
       />
 

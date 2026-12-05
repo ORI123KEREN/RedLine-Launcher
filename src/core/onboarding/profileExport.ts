@@ -64,7 +64,7 @@ export function resolveOwnedWardrobeLabels(
  */
 export function buildRedlineExportProfile(
   state: OnboardingState,
-  language: LanguageCode = 'he'
+  language: LanguageCode = 'en'
 ): RedlineExportSchema {
   const targets = calculateNutritionTargets(state.nutrition);
   const setupCode = generateSetupCode(state);
@@ -156,7 +156,27 @@ export function buildLocalFallbackBlueprint(
 ): RedlineDailyBlueprint {
   const isHe = language === 'he';
   const targets = calculateNutritionTargets(state.nutrition);
-  const city = state.wardrobe.city.trim() || (isHe ? 'תל אביב' : 'Tel Aviv');
+  const rawCity = state.wardrobe.city.trim();
+  const cityMapToEn: Record<string, string> = {
+    'תל אביב': 'Tel Aviv',
+    'תל אביב-יפו': 'Tel Aviv',
+    ירושלים: 'Jerusalem',
+    חיפה: 'Haifa',
+    'באר שבע': "Be'er Sheva",
+  };
+  const cityMapToHe: Record<string, string> = {
+    'tel aviv': 'תל אביב',
+    jerusalem: 'ירושלים',
+    haifa: 'חיפה',
+    "be'er sheva": 'באר שבע',
+  };
+  const city = !rawCity
+    ? isHe
+      ? 'תל אביב'
+      : 'Tel Aviv'
+    : isHe
+      ? (cityMapToHe[rawCity.toLowerCase()] ?? rawCity)
+      : (cityMapToEn[rawCity] ?? rawCity);
   const activeSchedules = state.focus.schedules.filter((s) => s.enabled);
 
   const blockedWithCaps = state.focus.blockedApps.map((id) => {
@@ -340,7 +360,12 @@ export function buildLocalFallbackBlueprint(
       state.focus.blockShortsAndReels
         ? `Shorts & Reels blocker armed · Focus windows: ${scheduleSummary}.`
         : `Silent screen-time bar + Auto-Zen windows: ${scheduleSummary}.`,
-      `Block-screen prompt: "${state.focus.awarenessQuestion || 'Does this move me forward right now?'}"`,
+      `Block-screen prompt: "${
+        !state.focus.awarenessQuestion ||
+        state.focus.awarenessQuestion.trim() === 'האם זה באמת מקדם אותי עכשיו?'
+          ? 'Does this move me forward right now?'
+          : state.focus.awarenessQuestion
+      }"`,
     ],
     nutritionTitle: nutritionTitleEn,
     nutritionMeals: state.modules.nutrition

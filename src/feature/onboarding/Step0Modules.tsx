@@ -24,16 +24,16 @@ export function Step0Modules({
       <div>
         <div className="text-[12px] font-medium text-[#9CA3AF]">
           {isHe
-            ? `שלב ${stepIndex} מתוך ${totalSteps} · בחירת מערכות`
-            : `Step ${stepIndex} of ${totalSteps} · Pick Your Modules`}
+            ? `שלב ${stepIndex} מתוך ${totalSteps} · 3 עמודי התווך של Redline`
+            : `Step ${stepIndex} of ${totalSteps} · Your 3 Connected Pillars`}
         </div>
         <h2 className="mt-1 text-[26px] font-bold tracking-tight text-[#F3F4F6]">
-          {isHe ? 'בחר מה מעניין אותך' : 'Pick Your Modules'}
+          {isHe ? 'המערכת המלאה של Redline' : 'All 3 Pillars — Enabled by Default'}
         </h2>
         <p className="mt-1.5 text-[14px] text-[#9CA3AF]">
           {isHe
-            ? 'התאם את Redline 2.0 בדיוק לשגרה שלך — שלבים שלא בחרת ידלגו אוטומטית ותמיד ניתן להפעילם אחר כך באפליקציה.'
-            : 'Tailor Redline 2.0 to your routine — modules you turn off are skipped automatically and can be enabled anytime later.'}
+            ? 'פוקוס, תזונה וארון בגדים מופעלים מראש לכולם לחוויה יומית מלאה. תזונה כוללת מצב פשוט ללא הזנת משקל, והארון כולל קטלוג יוניסקס, גברים ונשים.'
+            : 'Focus, Fuel, and Wardrobe are enabled by default for everyone so you get the complete unified OS. Fuel includes a weight-free Simple Mode and Wardrobe offers an inclusive Unisex, Men & Women catalog.'}
         </p>
       </div>
 
@@ -50,7 +50,7 @@ export function Step0Modules({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-[15px] font-semibold text-[#F3F4F6]">
-                  {isHe ? 'זמן מסך וגבולות (Redline Core)' : 'Focus & Screen-Time Guardrails (Redline Core)'}
+                  {isHe ? 'זמן מסך וגבולות (Redline Core)' : 'Focus & Screen-Time Guardrails'}
                 </h3>
                 <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#0D0E12] px-2 py-0.5 text-[11px] font-medium text-[#9CA3AF]">
                   <Lock size={10} aria-hidden="true" />
@@ -73,7 +73,7 @@ export function Step0Modules({
           </span>
         </div>
 
-        {/* Toggleable Module: Fuel & Calories */}
+        {/* Included by Default Module: Fuel & Calories */}
         <button
           type="button"
           role="switch"
@@ -97,13 +97,18 @@ export function Step0Modules({
               <Flame size={18} aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-[15px] font-semibold text-[#F3F4F6]">
-                {isHe ? 'תזונה וקלוריות (Fuel)' : 'Nutrition & Calories (Fuel)'}
-              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-[15px] font-semibold text-[#F3F4F6]">
+                  {isHe ? 'תזונה וקלוריות (Fuel)' : 'Fuel & Calories'}
+                </h3>
+                <span className="inline-flex items-center rounded-md border border-[#E53935]/30 bg-[#E53935]/10 px-2 py-0.5 text-[11px] font-medium text-[#F3F4F6]">
+                  {isHe ? 'כלול כברירת מחדל' : 'Included by default'}
+                </span>
+              </div>
               <p className="mt-1 text-[13px] leading-relaxed text-[#9CA3AF]">
                 {isHe
-                  ? 'יעדי קלוריות, חלבון ומים — עם אפשרות לחישוב מדויק או למצב פשוט ללא הקלדת משקל.'
-                  : 'Daily calorie, protein, and hydration targets — with both exact Mifflin-St Jeor and simple weight-free modes.'}
+                  ? 'יעדי קלוריות, חלבון ומים עם תיעוד ארוחה בשורה אחת — כולל מצב פשוט ללא הזנת משקל גוף.'
+                  : 'Daily calorie, protein, and hydration targets with 1-line meal logging — includes a weight-free Simple Mode.'}
               </p>
             </div>
           </div>
@@ -120,7 +125,7 @@ export function Step0Modules({
           </span>
         </button>
 
-        {/* Toggleable Module: Wardrobe & Style */}
+        {/* Included by Default Module: Wardrobe & Style */}
         <button
           type="button"
           role="switch"
@@ -144,12 +149,17 @@ export function Step0Modules({
               <Shirt size={18} aria-hidden="true" />
             </div>
             <div>
-              <h3 className="text-[15px] font-semibold text-[#F3F4F6]">
-                {isHe ? 'ארון בגדים וסטייל (Wardrobe)' : 'Wardrobe & Daily Style'}
-              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-[15px] font-semibold text-[#F3F4F6]">
+                  {isHe ? 'ארון בגדים וסטייל (Wardrobe)' : 'Wardrobe & Style'}
+                </h3>
+                <span className="inline-flex items-center rounded-md border border-[#E53935]/30 bg-[#E53935]/10 px-2 py-0.5 text-[11px] font-medium text-[#F3F4F6]">
+                  {isHe ? 'כלול כברירת מחדל' : 'Included by default'}
+                </span>
+              </div>
               <p className="mt-1 text-[13px] leading-relaxed text-[#9CA3AF]">
                 {isHe
-                  ? 'קטלוג רחב (יוניסקס / גברים / נשים) והעלאת תמונות בגדים להמלצת אאוטפיט בוקר לפי מזג האוויר.'
+                  ? 'קטלוג מלא (יוניסקס / גברים / נשים) והעלאת תמונות בגדים להתאמת אאוטפיט יומי לפי מזג האוויר.'
                   : 'Inclusive catalog (Unisex / Men / Women) plus clothing photo capture for weather-matched daily outfits.'}
               </p>
             </div>

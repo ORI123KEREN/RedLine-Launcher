@@ -11,7 +11,7 @@ import type {
   WardrobeSetupState,
 } from './types';
 
-const ONBOARDING_STORAGE_KEY = 'redline_os_onboarding_state_v2';
+const ONBOARDING_STORAGE_KEY = 'redline_os_onboarding_state_v3';
 
 export function getActiveOnboardingSteps(modules: EnabledModulesState): OnboardingStepId[] {
   const steps: OnboardingStepId[] = ['modules', 'focus'];
@@ -44,7 +44,7 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
       { id: 'work', enabled: true, start: '10:00', end: '17:00' },
       { id: 'night', enabled: true, start: '22:30', end: '07:00' },
     ],
-    awarenessQuestion: 'האם זה באמת מקדם אותי עכשיו?',
+    awarenessQuestion: 'Does this move me forward right now?',
   },
   nutrition: {
     mode: 'exact',
@@ -75,12 +75,11 @@ export const INITIAL_ONBOARDING_STATE: OnboardingState = {
     ],
     customItems: [],
     uploadedPhotos: [],
-    city: 'תל אביב',
+    city: 'Tel Aviv',
     weatherAwareEnabled: true,
   },
   aiConfig: {
     tone: 'tactical_direct',
-    morningSync: true,
     trainingFuelStyleSync: true,
     nightRedlineNutritionSync: true,
   },

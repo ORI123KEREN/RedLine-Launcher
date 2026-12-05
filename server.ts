@@ -4,13 +4,13 @@ import fs from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { GoogleGenAI, Type } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
-const MODEL_NAME = 'gemini-4-hydrogen';
+const MODEL_NAME = 'gemini-2.5-flash';
 
 function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -116,7 +116,7 @@ async function createServer() {
 
   app.post('/api/redline/blueprint', async (req, res) => {
     try {
-      const { profile, language = 'he' } = req.body ?? {};
+      const { profile, language = 'en' } = req.body ?? {};
       if (!profile || typeof profile !== 'object') {
         res.status(400).json({ error: 'Missing profile payload' });
         return;
@@ -143,7 +143,6 @@ async function createServer() {
         model: MODEL_NAME,
         contents: prompt,
         config: {
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction: buildSystemPersona(profile, language),
           responseMimeType: 'application/json',
           responseSchema: {
@@ -221,7 +220,7 @@ async function createServer() {
 
   app.post('/api/redline/chat', async (req, res) => {
     try {
-      const { profile, history = [], message, language = 'he' } = req.body ?? {};
+      const { profile, history = [], message, language = 'en' } = req.body ?? {};
       if (!profile || typeof profile !== 'object' || typeof message !== 'string' || !message.trim()) {
         res.status(400).json({ error: 'Missing profile or message' });
         return;
@@ -262,7 +261,6 @@ async function createServer() {
           { role: 'user', parts: [{ text: message.trim() }] },
         ],
         config: {
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction: `${buildSystemPersona(profile, language)}\n\nKeep answers concise (max 110 words), formatted in clean plain text (no markdown ** or # symbols), using 2-4 short lines or • bullets that directly reference the user's exact numbers, apps, and owned clothes.`,
         },
       });

@@ -40,19 +40,12 @@ export function Step4AiBrain({
   ];
 
   const connections: {
-    key: 'morningSync' | 'trainingFuelStyleSync' | 'nightRedlineNutritionSync';
+    key: 'trainingFuelStyleSync' | 'nightRedlineNutritionSync';
     titleHe: string;
     titleEn: string;
     exampleHe: string;
     exampleEn: string;
   }[] = [
-    {
-      key: 'morningSync',
-      titleHe: 'בוקר מאוחד (Morning Sync)',
-      titleEn: 'Morning Sync',
-      exampleHe: 'תדריך בוקר אחד שמאחד אאוטפיט לפי מזג האוויר + יעד קלוריות וחלבון + לו״ז חלונות הפוקוס.',
-      exampleEn: 'One morning brief combining weather-matched outfit, calorie/protein target, and focus blocks.',
-    },
     {
       key: 'trainingFuelStyleSync',
       titleHe: 'התאמת אימון ↔ תזונה ↔ סטייל',

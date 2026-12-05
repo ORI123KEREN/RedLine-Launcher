@@ -11,7 +11,6 @@ import {
   ScanBarcode,
   Shield,
   Shirt,
-  Sun,
   Trash2,
   Undo2,
 } from 'lucide-react';
@@ -25,7 +24,6 @@ import {
   type DailyScoreBreakdown,
   type StreakDay,
 } from '../../core/daily/dailyScore';
-import { MorningBriefingCard } from './MorningBriefingCard';
 
 interface RedlineDailyHubProps {
   language: LanguageCode;
@@ -35,16 +33,12 @@ interface RedlineDailyHubProps {
     nutrition: boolean;
     wardrobe: boolean;
   };
-  morningBriefingDismissed: boolean;
   trainingDay: boolean;
   dailyBudgetMinutes: number;
   usedScreenMinutes: number;
-  activeScheduleSummary: string;
   nightLockTime: string;
   baseCalories: number;
   baseProteinG: number;
-  waterLiters: number;
-  nutritionSimpleMode: boolean;
   meals: LoggedMealEntry[];
   mealPresets: MealPresetItem[];
   outfit: DailyOutfitSuggestion;
@@ -52,8 +46,6 @@ interface RedlineDailyHubProps {
   tasks: ShadeTaskItem[];
   scoreBreakdown: DailyScoreBreakdown;
   streakDays: StreakDay[];
-  onDismissMorningBriefing: () => void;
-  onReopenMorningBriefing: () => void;
   onToggleTrainingDay: () => void;
   onLogMealText: (text: string) => void;
   onLogMealPreset: (preset: MealPresetItem) => void;
@@ -64,23 +56,18 @@ interface RedlineDailyHubProps {
   onAddTask: (title: string) => void;
   onToggleTaskDone: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
-  onOpenSettings?: () => void;
 }
 
 export function RedlineDailyHub({
   language,
   compact = false,
   modules,
-  morningBriefingDismissed,
   trainingDay,
   dailyBudgetMinutes,
   usedScreenMinutes,
-  activeScheduleSummary,
   nightLockTime,
   baseCalories,
   baseProteinG,
-  waterLiters,
-  nutritionSimpleMode,
   meals,
   mealPresets,
   outfit,
@@ -88,8 +75,6 @@ export function RedlineDailyHub({
   tasks,
   scoreBreakdown,
   streakDays,
-  onDismissMorningBriefing,
-  onReopenMorningBriefing,
   onToggleTrainingDay,
   onLogMealText,
   onLogMealPreset,
@@ -238,18 +223,6 @@ export function RedlineDailyHub({
               </div>
             </div>
           </div>
-
-          {morningBriefingDismissed && (
-            <button
-              type="button"
-              data-testid="reopen-morning-briefing-btn"
-              onClick={onReopenMorningBriefing}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-white/10 bg-[#0D0E12] px-3 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-[#F3F4F6]"
-            >
-              <Sun size={12} className="text-[#E53935]" aria-hidden="true" />
-              <span>{isHe ? 'תדריך הבוקר' : 'Morning Briefing'}</span>
-            </button>
-          )}
         </div>
 
         {/* 7-Day Monochrome Streak Bar */}
@@ -300,30 +273,7 @@ export function RedlineDailyHub({
         </div>
       </section>
 
-      {/* ==================== 2. UNIFIED MORNING BRIEFING (DISMISSIBLE) ==================== */}
-      {!morningBriefingDismissed && (
-        <MorningBriefingCard
-          language={language}
-          compact={compact}
-          modules={modules}
-          outfit={outfit}
-          outfitConfirmed={outfitConfirmed}
-          trainingDay={trainingDay}
-          targetCalories={targetCalories}
-          targetProteinG={targetProteinG}
-          waterLiters={waterLiters}
-          nutritionSimpleMode={nutritionSimpleMode}
-          dailyBudgetMinutes={dailyBudgetMinutes}
-          activeScheduleSummary={activeScheduleSummary}
-          tasks={tasks}
-          onConfirmOutfit={onConfirmOutfit}
-          onShuffleOutfit={onShuffleOutfit}
-          onToggleTrainingDay={onToggleTrainingDay}
-          onDismiss={onDismissMorningBriefing}
-        />
-      )}
-
-      {/* ==================== 3. FUEL — 3-SECOND MEAL QUICK LOG ==================== */}
+      {/* ==================== 2. FUEL — 3-SECOND MEAL QUICK LOG ==================== */}
       {modules.nutrition && (
         <section
           data-testid="fuel-quick-log-card"

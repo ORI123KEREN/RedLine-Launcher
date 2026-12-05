@@ -14,11 +14,12 @@ import {
   createInitialAppConfigs,
   INITIAL_SETTINGS,
   SEED_CONTACTS,
+  SEED_CONTACTS_EN,
   SEED_FOLDERS,
   SEED_INSTALLED_APPS,
 } from './seedData';
 
-const STORAGE_KEY = 'redline_launcher_stage1_db_v2';
+const STORAGE_KEY = 'redline_launcher_stage1_db_v3';
 
 export interface RedlinePersistedState {
   installedApps: InstalledApp[];
@@ -48,6 +49,7 @@ function loadInitialState(): RedlinePersistedState {
       const mergedSettings: LauncherSettings = {
         ...INITIAL_SETTINGS,
         ...(parsed.settings ?? {}),
+        language: parsed.settings?.language === 'he' ? 'he' : 'en',
         activeModules: {
           ...INITIAL_SETTINGS.activeModules,
           ...(parsed.settings?.activeModules ?? {}),
@@ -384,13 +386,34 @@ export function useRedlineStore() {
     setState(fresh);
   }, []);
 
+  const localizedContacts = useMemo(
+    () => (state.settings.language === 'he' ? SEED_CONTACTS : SEED_CONTACTS_EN),
+    [state.settings.language]
+  );
+
+  const localizedFolders = useMemo(() => {
+    const isHe = state.settings.language === 'he';
+    return state.folders.map((folder) => {
+      if (folder.id === 'folder_comm' && (folder.name === 'Communication' || folder.name === 'תקשורת')) {
+        return { ...folder, name: isHe ? 'תקשורת' : 'Communication' };
+      }
+      if (
+        folder.id === 'folder_transit' &&
+        (folder.name === 'Navigation & Transit' || folder.name === 'ניווט ותנועה')
+      ) {
+        return { ...folder, name: isHe ? 'ניווט ותנועה' : 'Navigation & Transit' };
+      }
+      return folder;
+    });
+  }, [state.folders, state.settings.language]);
+
   return {
-    state,
+    state: { ...state, folders: localizedFolders },
     resolvedApps,
     appsByKey,
     favorites,
     recentApps,
-    contacts: SEED_CONTACTS,
+    contacts: localizedContacts,
     updateSettings,
     applyOnboardingProfile,
     recordAppLaunch,

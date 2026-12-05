@@ -28,8 +28,6 @@ interface NotificationShadeProps {
   mediaVisible: boolean;
   tasks: ShadeTaskItem[];
   quietInbox: QuietInboxItem[];
-  dailyScore?: number;
-  morningBriefingDismissed?: boolean;
   tokens: ResolvedThemeTokens;
   strings: RedlineStrings;
   onToggleBatterySaver: () => void;
@@ -37,7 +35,6 @@ interface NotificationShadeProps {
   onToggleMediaVisible: () => void;
   onToggleTaskDone: (taskId: string) => void;
   onClearQuietInbox: () => void;
-  onOpenMorningBriefing?: () => void;
   onClose: () => void;
 }
 
@@ -50,8 +47,6 @@ export function NotificationShade({
   mediaVisible,
   tasks,
   quietInbox,
-  dailyScore,
-  morningBriefingDismissed = false,
   tokens,
   strings,
   onToggleBatterySaver,
@@ -59,7 +54,6 @@ export function NotificationShade({
   onToggleMediaVisible,
   onToggleTaskDone,
   onClearQuietInbox,
-  onOpenMorningBriefing,
   onClose,
 }: NotificationShadeProps) {
   const [wifiOn, setWifiOn] = useState(true);
@@ -203,52 +197,6 @@ export function NotificationShade({
             {brightness}%
           </span>
         </div>
-
-        {/* Subtle 1-Tap Redline Morning Briefing Notification */}
-        {onOpenMorningBriefing && (
-          <button
-            type="button"
-            data-testid="shade-morning-briefing-notif"
-            onClick={onOpenMorningBriefing}
-            className="mt-3.5 flex w-full items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 text-start transition-colors hover:opacity-95"
-            style={{
-              backgroundColor: tokens.surfaceElevated,
-              border: `1px solid ${tokens.borderSubtle}`,
-            }}
-          >
-            <span className="flex min-w-0 items-center gap-2.5">
-              <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                style={{ backgroundColor: `${tokens.accentColor}20`, color: tokens.accentColor }}
-              >
-                <Sun size={14} aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-[12px] font-semibold">
-                  {isHe ? 'תדריך הבוקר של Redline' : 'Redline Morning Briefing'}
-                </span>
-                <span className="block truncate text-[11px]" style={{ color: tokens.textSecondary }}>
-                  {morningBriefingDismissed
-                    ? isHe
-                      ? `מדד יומי ${dailyScore ?? 0}% · לחץ לפתיחת Redline Hub`
-                      : `Daily Score ${dailyScore ?? 0}% · Tap to open Redline Hub`
-                    : isHe
-                      ? 'לבוש, יעד דלק ומשימות היום מוכנים בלחיצה'
-                      : 'Outfit, fuel target & focus plan ready in 1 tap'}
-                </span>
-              </span>
-            </span>
-            <span
-              className="shrink-0 rounded-lg px-2 py-1 text-[10px] font-semibold"
-              style={{
-                backgroundColor: tokens.isDark ? '#0D0E12' : '#FFFFFF',
-                color: tokens.textPrimary,
-              }}
-            >
-              {isHe ? 'פתח' : 'Open'}
-            </span>
-          </button>
-        )}
 
         {/* ==================== STAGE 3: DAILY TASKS (TO-DO) IN SHADE ==================== */}
         <section

@@ -22,24 +22,24 @@ export function LandingHero({
   const pillars = [
     {
       icon: Shield,
-      titleHe: 'פוקוס ומשמעת Redline (ליבה)',
-      titleEn: 'Focus & Redline Discipline (Core)',
+      titleHe: 'פוקוס ומשמעת Redline',
+      titleEn: 'Focus & Screen-Time Discipline',
       descHe: 'תקציב זמן מסך יומי, חסימת Reels/Shorts, מצב Auto-Zen וסינון התראות חכם.',
       descEn: 'Daily screen-time cap, Reels/Shorts blocker, Auto-Zen focus mode, and Quiet Inbox.',
     },
     {
       icon: Flame,
-      titleHe: 'דלק, קלוריות וחלבון (מודול אופציונלי)',
-      titleEn: 'Fuel, Calories & Macros (Optional)',
-      descHe: 'חישוב מדויק או מצב רגוע ללא הקלדת משקל — מותאם לשגרה ולימי האימון שלך.',
-      descEn: 'Exact Mifflin-St Jeor targets or weight-free simple mode aligned with your day.',
+      titleHe: 'דלק, קלוריות וחלבון (Fuel)',
+      titleEn: 'Fuel, Calories & Macros',
+      descHe: 'חישוב מדויק או מצב רגוע ללא הקלדת משקל — עם תיעוד ארוחה בשורה אחת.',
+      descEn: 'Exact Mifflin-St Jeor targets or weight-free Simple Mode with 1-line meal logging.',
     },
     {
       icon: Shirt,
-      titleHe: 'ארון בגדים וסטייל יומי (מודול אופציונלי)',
-      titleEn: 'Wardrobe & Daily Outfits (Optional)',
-      descHe: 'קטלוג מלא לכולם + העלאת תמונות בגדים להמלצת אאוטפיט בוקר לפי מזג האוויר.',
-      descEn: 'Inclusive Unisex/Men/Women catalog plus photo capture for weather-matched outfits.',
+      titleHe: 'ארון בגדים וסטייל יומי (Wardrobe)',
+      titleEn: 'Wardrobe & Daily Outfits',
+      descHe: 'קטלוג מלא (יוניסקס / גברים / נשים) והעלאת תמונות בגדים להתאמת אאוטפיט לפי מזג האוויר.',
+      descEn: 'Inclusive Unisex, Men & Women catalog plus photo capture for weather-matched outfits.',
     },
   ];
 
@@ -77,11 +77,11 @@ export function LandingHero({
                 <span dir="ltr" className="inline-block">
                   Android 12+
                 </span>{' '}
-                המאחדת משמעת מסך, משימות בווילון, נגן מדיה שקט, ואופציונלית גם תזונה וארון בגדים.
-                התאם את המודולים שלך ב-2 דקות ונסה את ה-Launcher האישי שלך מיד.
+                המאחדת משמעת מסך, משימות בווילון, נגן מדיה שקט, מעקב תזונה וקלוריות וארון בגדים
+                יומי. התאם את Redline ב-2 דקות ונסה את ה-Launcher האישי שלך מיד.
               </>
             ) : (
-              'A fast, minimal Android 12+ launcher uniting screen-time discipline, shade daily tasks, automatic media controls, and optional fuel & wardrobe modules. Personalize in 2 minutes and test your configured launcher immediately.'
+              'A fast, minimal Android 12+ launcher uniting screen-time discipline, shade daily tasks, automatic media controls, daily fuel & calories, and weather-matched wardrobe outfits. Personalize in 2 minutes and test your configured launcher immediately.'
             )}
           </p>
 

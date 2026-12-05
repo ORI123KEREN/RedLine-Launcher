@@ -783,8 +783,8 @@ export function RedlineSettingsScreen({
               >
                 {(
                   [
-                    { code: 'he', label: 'עברית (RTL)' },
                     { code: 'en', label: 'English (LTR)' },
+                    { code: 'he', label: isRtl ? 'עברית (RTL)' : 'Hebrew (RTL)' },
                   ] as const
                 ).map((item) => {
                   const active = settings.language === item.code;

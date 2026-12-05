@@ -1,6 +1,10 @@
 import { Download, ShieldCheck, Smartphone } from 'lucide-react';
 import type { LanguageCode } from '../../core/model/types';
-import { APK_DOWNLOAD_URL, APP_VERSION_LABEL } from '../../core/onboarding/types';
+import {
+  APK_DOWNLOAD_FILENAME,
+  APK_DOWNLOAD_URL,
+  APP_VERSION_LABEL,
+} from '../../core/onboarding/types';
 
 interface AndroidDownloadGuideProps {
   language: LanguageCode;
@@ -63,7 +67,7 @@ export function AndroidDownloadGuide({ language, compact = false }: AndroidDownl
 
         <a
           href={APK_DOWNLOAD_URL}
-          download="redline-2.0-stage1.apk"
+          download={APK_DOWNLOAD_FILENAME}
           data-testid="download-apk-btn"
           className="inline-flex h-12 shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-[#E53935] px-5 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
         >

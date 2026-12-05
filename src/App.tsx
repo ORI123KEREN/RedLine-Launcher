@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Download,
+  Flame,
   Globe,
   Maximize2,
   Minimize2,
   Music,
   Shield,
   SlidersHorizontal,
-  Sun,
 } from 'lucide-react';
 import { useRedlineStore } from './core/data/store';
 import {
@@ -28,7 +28,11 @@ import {
 import { useOnboardingStore } from './core/onboarding/onboardingStore';
 import { calculateNutritionTargets } from './core/onboarding/nutritionCalc';
 import { buildRedlineExportProfile } from './core/onboarding/profileExport';
-import { APK_DOWNLOAD_URL, APP_VERSION_LABEL } from './core/onboarding/types';
+import {
+  APK_DOWNLOAD_FILENAME,
+  APK_DOWNLOAD_URL,
+  APP_VERSION_LABEL,
+} from './core/onboarding/types';
 import {
   TRAINING_DAY_CALORIE_BOOST,
   TRAINING_DAY_PROTEIN_BOOST,
@@ -42,7 +46,7 @@ import { OnboardingExperience } from './feature/onboarding/OnboardingExperience'
 import { RedlineDailyHub } from './feature/hub/RedlineDailyHub';
 import { WorkbenchPanel } from './components/WorkbenchPanel';
 
-type AppViewMode = 'onboarding' | 'hub' | 'launcher';
+type AppViewMode = 'onboarding' | 'launcher';
 
 const DEMO_TRACKS: MediaTrackPreview[] = [
   { title: 'Deep Focus Session', artist: 'Redline Ambient · Spotify' },
@@ -113,7 +117,6 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('view') === 'launcher') return 'launcher';
-      if (params.get('view') === 'hub') return 'hub';
     }
     return 'onboarding';
   });
@@ -533,12 +536,6 @@ export default function App() {
     ]
   );
 
-  const activeScheduleSummary = useMemo(() => {
-    return isHe
-      ? `חסימת לילה ${settings.nightLockTime}`
-      : `Night lock ${settings.nightLockTime}`;
-  }, [isHe, settings.nightLockTime]);
-
   const consumedCalories = useMemo(
     () => daily.today.meals.reduce((sum, m) => sum + m.kcal, 0),
     [daily.today.meals]
@@ -597,16 +594,12 @@ export default function App() {
       language={settings.language}
       compact={compact}
       modules={effectiveModules}
-      morningBriefingDismissed={daily.today.morningBriefingDismissed}
       trainingDay={daily.today.trainingDay}
       dailyBudgetMinutes={settings.dailyBudgetMinutes}
       usedScreenMinutes={daily.today.usedScreenMinutes}
-      activeScheduleSummary={activeScheduleSummary}
       nightLockTime={settings.nightLockTime}
       baseCalories={nutritionTargets.dailyCaloriesKcal}
       baseProteinG={nutritionTargets.dailyProteinG}
-      waterLiters={nutritionTargets.waterLiters}
-      nutritionSimpleMode={onboarding.state.nutrition.mode === 'simple'}
       meals={daily.today.meals}
       mealPresets={daily.allMealPresets}
       outfit={dailyOutfit}
@@ -614,8 +607,6 @@ export default function App() {
       tasks={daily.today.tasks}
       scoreBreakdown={scoreBreakdown}
       streakDays={streakDays}
-      onDismissMorningBriefing={daily.dismissMorningBriefing}
-      onReopenMorningBriefing={daily.reopenMorningBriefing}
       onToggleTrainingDay={daily.toggleTrainingDay}
       onLogMealText={(txt) => daily.logMealFromText(txt, settings.language)}
       onLogMealPreset={(preset) => daily.logMealPreset(preset, settings.language)}
@@ -662,8 +653,6 @@ export default function App() {
       currentTrack={DEMO_TRACKS[trackIndex]}
       tasks={daily.today.tasks}
       quietInbox={quietInbox}
-      dailyScore={scoreBreakdown.score}
-      morningBriefingDismissed={daily.today.morningBriefingDismissed}
       redlineHubContent={renderDailyHub(true)}
       onToggleMediaPlay={() => setMediaPlaying((v) => !v)}
       onNextTrack={() => setTrackIndex((i) => (i + 1) % DEMO_TRACKS.length)}
@@ -672,10 +661,6 @@ export default function App() {
       onToggleFocusMode={handleToggleFocusMode}
       onToggleTaskDone={daily.toggleTaskDone}
       onClearQuietInbox={handleClearQuietInbox}
-      onOpenMorningBriefing={() => {
-        daily.reopenMorningBriefing();
-        handleOpenRedlineHubInPhone();
-      }}
       onToggleModule={handleToggleModuleSynced}
       onExportProfileJson={handleExportProfileJson}
       onImportProfileJson={handleImportProfileJson}
@@ -750,7 +735,7 @@ export default function App() {
               type="button"
               onClick={() => setViewMode('onboarding')}
               data-testid="nav-onboarding-tab"
-              className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
+              className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors sm:px-3.5 sm:text-[12px] ${
                 viewMode === 'onboarding'
                   ? 'bg-[#1C1F27] text-[#F3F4F6]'
                   : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
@@ -760,21 +745,9 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('hub')}
-              data-testid="nav-hub-tab"
-              className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
-                viewMode === 'hub'
-                  ? 'bg-[#1C1F27] text-[#F3F4F6]'
-                  : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
-              }`}
-            >
-              {isHe ? 'Redline Hub' : 'Redline Hub'}
-            </button>
-            <button
-              type="button"
               onClick={() => setViewMode('launcher')}
               data-testid="nav-launcher-tab"
-              className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
+              className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors sm:px-3.5 sm:text-[12px] ${
                 viewMode === 'launcher'
                   ? 'bg-[#1C1F27] text-[#F3F4F6]'
                   : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
@@ -791,10 +764,11 @@ export default function App() {
               updateSettings({ language: settings.language === 'he' ? 'en' : 'he' })
             }
             data-testid="language-toggle-btn"
+            aria-label={isHe ? 'Switch to English' : 'Switch to Hebrew'}
             className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-[#15171E] px-2.5 text-[11px] font-medium text-[#F3F4F6] transition-colors hover:border-white/20 sm:px-3 sm:text-[12px]"
           >
             <Globe size={13} className="shrink-0 text-[#9CA3AF]" aria-hidden="true" />
-            <span>{isHe ? 'EN' : 'עברית'}</span>
+            <span>{isHe ? 'EN' : 'HE'}</span>
           </button>
         </div>
       </header>
@@ -821,8 +795,6 @@ export default function App() {
             onOpenFullLauncher={() => setViewMode('launcher')}
           />
         </main>
-      ) : viewMode === 'hub' ? (
-        <main className="flex flex-1 flex-col">{renderDailyHub(false)}</main>
       ) : (
         <main className="relative flex flex-1 items-center justify-center px-0 py-0 lg:px-8 lg:py-6">
           {/* Dev-only Focus Toggle (hidden for public visitors unless ?dev=1) */}
@@ -969,11 +941,9 @@ export default function App() {
                     className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#F3F4F6] transition-colors hover:border-white/15"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Sun size={15} className="text-[#E53935]" aria-hidden="true" />
+                      <Flame size={15} className="text-[#E53935]" aria-hidden="true" />
                       <span>
-                        {isHe
-                          ? 'פתח Redline Hub ותדריך בוקר'
-                          : 'Open Redline Hub & Briefing'}
+                        {isHe ? 'פתח Redline Hub' : 'Open Redline Hub'}
                       </span>
                     </span>
                     <span dir="ltr" className="font-mono-clock text-[11px] text-[#9CA3AF]">
@@ -1039,7 +1009,7 @@ export default function App() {
                 {/* Direct Android APK CTA */}
                 <a
                   href={APK_DOWNLOAD_URL}
-                  download="redline-2.0-stage1.apk"
+                  download={APK_DOWNLOAD_FILENAME}
                   className="inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-[#E53935] px-5 text-[14px] font-semibold text-white transition-opacity hover:opacity-95"
                 >
                   <Download size={16} aria-hidden="true" />

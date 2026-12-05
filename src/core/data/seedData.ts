@@ -292,9 +292,19 @@ export const SEED_CONTACTS: ContactItem[] = [
   { id: 'c7', name: 'Tom Goldstein', phone: '050-984-2130', role: 'Engineering' },
 ];
 
+export const SEED_CONTACTS_EN: ContactItem[] = [
+  { id: 'c1', name: 'Shalom Cohen', phone: '052-841-2910', role: 'Family' },
+  { id: 'c2', name: 'Noa Levi', phone: '054-319-8821', role: 'Work' },
+  { id: 'c3', name: 'Daniel Avraham', phone: '050-712-4405', role: 'Friends' },
+  { id: 'c4', name: 'Michal Shapira', phone: '053-902-1174', role: 'Design' },
+  { id: 'c5', name: 'Itay Mizrahi', phone: '052-665-3019', role: 'Engineering' },
+  { id: 'c6', name: 'Maya Ben-David', phone: '054-228-9104', role: 'Product' },
+  { id: 'c7', name: 'Tom Goldstein', phone: '050-984-2130', role: 'Engineering' },
+];
+
 export const SEED_FOLDERS: FolderEntity[] = [
-  { id: 'folder_comm', name: 'תקשורת', isFavorite: false, sortOrder: 0 },
-  { id: 'folder_transit', name: 'ניווט ותנועה', isFavorite: false, sortOrder: 1 },
+  { id: 'folder_comm', name: 'Communication', isFavorite: false, sortOrder: 0 },
+  { id: 'folder_transit', name: 'Navigation & Transit', isFavorite: false, sortOrder: 1 },
 ];
 
 const INITIAL_FAVORITE_KEYS: string[] = [
@@ -347,7 +357,7 @@ export function createInitialAppConfigs(): Record<string, AppConfigEntity> {
 }
 
 export const INITIAL_SETTINGS: LauncherSettings = {
-  language: 'he',
+  language: 'en',
   themeMode: 'dark',
   batterySaverEnabled: false,
   accentColor: '#E53935',
@@ -358,13 +368,13 @@ export const INITIAL_SETTINGS: LauncherSettings = {
   zenMode: false,
   focusModeActive: false,
   dailyBudgetMinutes: 150,
-  awarenessQuestion: 'האם זה באמת מקדם אותי עכשיו?',
+  awarenessQuestion: 'Does this move me forward right now?',
   activeModules: {
     focus: true,
     nutrition: true,
     wardrobe: true,
   },
-  quietInboxKeywords: ['קוד אימות', 'OTP', 'דחוף', 'urgent'],
+  quietInboxKeywords: ['OTP', 'verification code', 'urgent', '2FA'],
   nightLockTime: '22:30',
   advancedSettings: {
     strictZeroBypass: false,

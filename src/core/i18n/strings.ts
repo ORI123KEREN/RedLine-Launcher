@@ -355,7 +355,7 @@ export const STRINGS: Record<LanguageCode, RedlineStrings> = {
     actionNotificationShade: 'Notification Shade',
     actionDisabled: 'Disabled',
     hapticFeedbackLabel: 'Fast Index Haptics',
-    hapticFeedbackDesc: 'Subtle haptic pulse when scrubbing A–Z / א–ת letters',
+    hapticFeedbackDesc: 'Subtle haptic pulse when scrubbing the A–Z fast index',
     permissionsTitle: 'System Permissions',
     contactsPermissionLabel: 'Read Contacts',
     contactsPermissionDesc: 'Required to match contacts inside Universal Search',

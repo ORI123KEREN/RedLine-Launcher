@@ -617,7 +617,7 @@ function extractLeadingQuantity(
  */
 export function parseMealInput(
   rawInput: string,
-  language: 'he' | 'en' = 'he'
+  language: 'he' | 'en' = 'en'
 ): ParsedMealResult {
   const trimmed = rawInput.trim();
   if (!trimmed) {
