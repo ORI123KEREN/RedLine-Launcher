@@ -23,6 +23,7 @@ import {
   Play,
   Send,
   Settings,
+  Shield,
   ShoppingBag,
   Terminal,
   Wallet,
@@ -64,6 +65,7 @@ const ICON_COMPONENTS: Record<AppIconKey, typeof Phone> = {
   terminal: Terminal,
   'book-open': BookOpen,
   headphones: Headphones,
+  shield: Shield,
 };
 
 export function AppIcon({

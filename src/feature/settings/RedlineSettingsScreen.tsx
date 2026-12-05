@@ -1,20 +1,32 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
+  Activity,
+  AlertTriangle,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  Download,
+  Flame,
   FolderPlus,
+  GlobeLock,
   Hand,
   Home,
+  KeyRound,
+  Lock,
   Palette,
   Plus,
+  Shield,
   ShieldCheck,
+  Shirt,
   Star,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import {
@@ -48,6 +60,9 @@ interface RedlineSettingsScreenProps {
   onReorderFavorite: (appKey: string, direction: 'up' | 'down') => void;
   onCreateFolder: (name: string) => void;
   onDeleteFolder: (folderId: string) => void;
+  onToggleModule?: (mod: 'nutrition' | 'wardrobe') => void;
+  onExportProfileJson?: () => void;
+  onImportProfileJson?: (rawJson: string) => boolean;
   onClose: () => void;
 }
 
@@ -65,11 +80,18 @@ export function RedlineSettingsScreen({
   onReorderFavorite,
   onCreateFolder,
   onDeleteFolder,
+  onToggleModule,
+  onExportProfileJson,
+  onImportProfileJson,
   onClose,
 }: RedlineSettingsScreenProps) {
   const [roleDialogOpen, setRoleDialogOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [favLimitMsg, setFavLimitMsg] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [newKeyword, setNewKeyword] = useState('');
+  const [importStatus, setImportStatus] = useState<'idle' | 'ok' | 'error'>('idle');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isRtl = settings.language === 'he';
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
@@ -139,172 +161,608 @@ export function RedlineSettingsScreen({
       <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-10 pt-4">
         {section === 'overview' && (
           <div className="flex flex-col gap-5">
-            {/* Default Launcher RoleManager.ROLE_HOME Card */}
-            <div
-              className="rounded-2xl p-4"
+            {/* ==================== TIER 1: BASIC SETTINGS (ALWAYS VISIBLE) ==================== */}
+            <div className="flex flex-col gap-3" data-testid="settings-basic-tier">
+              <div className="px-1 text-[11px] font-semibold tracking-wider" style={{ color: tokens.textMuted }}>
+                {isRtl ? 'הגדרות בסיסיות (לכולם)' : 'BASIC SETTINGS (EVERYONE)'}
+              </div>
+
+              {/* 1. Active Modules Card (Focus locked ON; Fuel & Wardrobe ON/OFF anytime) */}
+              <div
+                data-testid="settings-active-modules"
+                className="flex flex-col gap-2 rounded-2xl p-3.5"
+                style={{
+                  backgroundColor: tokens.surfaceBg,
+                  border: `1px solid ${tokens.borderSubtle}`,
+                }}
+              >
+                <div className="text-[12px] font-semibold">
+                  {isRtl ? 'מודולים פעילים ב-Redline' : 'Active Redline Modules'}
+                </div>
+
+                {/* Focus Core (Locked ON) */}
+                <div
+                  className="flex items-center justify-between gap-2 rounded-xl px-3 py-2"
+                  style={{ backgroundColor: tokens.surfaceElevated }}
+                >
+                  <span className="flex items-center gap-2 text-[12px] font-medium">
+                    <Shield size={14} style={{ color: tokens.accentColor }} aria-hidden="true" />
+                    <span>{isRtl ? 'זמן מסך וגבולות (ליבה)' : 'Focus & Redline (Core)'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: tokens.textMuted }}>
+                    <Lock size={10} aria-hidden="true" />
+                    <span>{isRtl ? 'פעיל תמיד' : 'Always ON'}</span>
+                  </span>
+                </div>
+
+                {/* Fuel Toggle */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.activeModules.nutrition}
+                  data-testid="settings-toggle-fuel"
+                  onClick={() => {
+                    if (onToggleModule) {
+                      onToggleModule('nutrition');
+                    } else {
+                      onUpdateSettings({
+                        activeModules: {
+                          ...settings.activeModules,
+                          nutrition: !settings.activeModules.nutrition,
+                        },
+                      });
+                    }
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-start"
+                  style={{ backgroundColor: tokens.surfaceElevated }}
+                >
+                  <span className="flex items-center gap-2 text-[12px] font-medium">
+                    <Flame size={14} style={{ color: tokens.accentColor }} aria-hidden="true" />
+                    <span>{isRtl ? 'תזונה וקלוריות (Fuel)' : 'Fuel & Calories'}</span>
+                  </span>
+                  <span
+                    className="font-mono-clock text-[11px] font-semibold"
+                    style={{
+                      color: settings.activeModules.nutrition ? tokens.accentColor : tokens.textMuted,
+                    }}
+                  >
+                    {settings.activeModules.nutrition
+                      ? isRtl
+                        ? 'פעיל'
+                        : 'ON'
+                      : isRtl
+                        ? 'כבוי'
+                        : 'OFF'}
+                  </span>
+                </button>
+
+                {/* Wardrobe Toggle */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.activeModules.wardrobe}
+                  data-testid="settings-toggle-wardrobe"
+                  onClick={() => {
+                    if (onToggleModule) {
+                      onToggleModule('wardrobe');
+                    } else {
+                      onUpdateSettings({
+                        activeModules: {
+                          ...settings.activeModules,
+                          wardrobe: !settings.activeModules.wardrobe,
+                        },
+                      });
+                    }
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-start"
+                  style={{ backgroundColor: tokens.surfaceElevated }}
+                >
+                  <span className="flex items-center gap-2 text-[12px] font-medium">
+                    <Shirt size={14} style={{ color: tokens.textSecondary }} aria-hidden="true" />
+                    <span>{isRtl ? 'ארון בגדים וסטייל (Wardrobe)' : 'Wardrobe & Outfits'}</span>
+                  </span>
+                  <span
+                    className="font-mono-clock text-[11px] font-semibold"
+                    style={{
+                      color: settings.activeModules.wardrobe ? tokens.accentColor : tokens.textMuted,
+                    }}
+                  >
+                    {settings.activeModules.wardrobe
+                      ? isRtl
+                        ? 'פעיל'
+                        : 'ON'
+                      : isRtl
+                        ? 'כבוי'
+                        : 'OFF'}
+                  </span>
+                </button>
+              </div>
+
+              {/* 2. Daily Budget, Schedule & Quiet Inbox Keywords */}
+              <div
+                data-testid="settings-budget-keywords"
+                className="flex flex-col gap-3 rounded-2xl p-3.5"
+                style={{
+                  backgroundColor: tokens.surfaceBg,
+                  border: `1px solid ${tokens.borderSubtle}`,
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="settings-budget-range" className="text-[12px] font-semibold">
+                    {isRtl ? 'תקציב מסך יומי וחסימת לילה' : 'Daily Budget & Night Schedule'}
+                  </label>
+                  <span dir="ltr" className="font-mono-clock text-[12px] font-semibold">
+                    {settings.dailyBudgetMinutes}m · {settings.nightLockTime}
+                  </span>
+                </div>
+                <input
+                  id="settings-budget-range"
+                  type="range"
+                  min={60}
+                  max={300}
+                  step={15}
+                  value={settings.dailyBudgetMinutes}
+                  onChange={(e) =>
+                    onUpdateSettings({ dailyBudgetMinutes: Number(e.target.value) })
+                  }
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full"
+                  style={{
+                    accentColor: tokens.accentColor,
+                    backgroundColor: tokens.surfaceElevated,
+                  }}
+                />
+
+                {/* Quiet Inbox Keyword Bypass */}
+                <div className="border-t pt-2.5" style={{ borderColor: tokens.borderSubtle }}>
+                  <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium" style={{ color: tokens.textSecondary }}>
+                    <KeyRound size={12} style={{ color: tokens.accentColor }} aria-hidden="true" />
+                    <span>
+                      {isRtl
+                        ? 'מילות מפתח לעקיפת התיבה השקטה'
+                        : 'Quiet Inbox Bypass Keywords'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {settings.quietInboxKeywords.map((kw) => (
+                      <span
+                        key={kw}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px]"
+                        style={{ backgroundColor: tokens.surfaceElevated, color: tokens.textPrimary }}
+                      >
+                        <span>{kw}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateSettings({
+                              quietInboxKeywords: settings.quietInboxKeywords.filter((k) => k !== kw),
+                            })
+                          }
+                          aria-label={`${strings.delete} ${kw}`}
+                          className="opacity-70 hover:opacity-100"
+                        >
+                          <X size={10} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <form
+                    className="mt-2 flex items-center gap-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const cleaned = newKeyword.trim();
+                      if (!cleaned || settings.quietInboxKeywords.includes(cleaned)) return;
+                      onUpdateSettings({
+                        quietInboxKeywords: [...settings.quietInboxKeywords, cleaned],
+                      });
+                      setNewKeyword('');
+                    }}
+                  >
+                    <input
+                      type="text"
+                      value={newKeyword}
+                      onChange={(e) => setNewKeyword(e.target.value)}
+                      placeholder={isRtl ? 'הוסף מילת מפתח...' : 'Add keyword...'}
+                      aria-label={isRtl ? 'הוסף מילת מפתח לתיבה השקטה' : 'Add Quiet Inbox keyword'}
+                      className="h-8 flex-1 rounded-lg px-2.5 text-[12px] outline-none"
+                      style={{
+                        backgroundColor: tokens.surfaceElevated,
+                        color: tokens.textPrimary,
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      className="flex h-8 items-center justify-center rounded-lg px-2.5 text-[11px] font-semibold"
+                      style={{ backgroundColor: tokens.surfaceElevated, color: tokens.textPrimary }}
+                    >
+                      <Plus size={12} />
+                    </button>
+                  </form>
+                </div>
+              </div>
+
+              {/* 3. Appearance (Theme / AMOLED / Wallpaper Dim / Language), Favorites, Folders, Gestures */}
+              <div className="flex flex-col gap-2">
+                <SettingsNavRow
+                  icon={Palette}
+                  title={strings.appearance}
+                  subtitle={`${
+                    settings.themeMode === 'dark'
+                      ? strings.themeDark
+                      : settings.themeMode === 'light'
+                        ? strings.themeLight
+                        : strings.themeSystem
+                  } · ${settings.batterySaverEnabled ? 'AMOLED · ' : ''}${
+                    settings.language === 'he' ? 'עברית' : 'English'
+                  }`}
+                  tokens={tokens}
+                  ForwardChevron={ForwardChevron}
+                  onClick={() => onSectionChange('appearance')}
+                />
+
+                <SettingsNavRow
+                  icon={Star}
+                  title={strings.favoritesEditorTitle}
+                  subtitle={strings.favoritesCount(favorites.length)}
+                  tokens={tokens}
+                  ForwardChevron={ForwardChevron}
+                  onClick={() => onSectionChange('favorites')}
+                />
+
+                <SettingsNavRow
+                  icon={FolderPlus}
+                  title={strings.foldersManagerTitle}
+                  subtitle={`${folders.length} ${strings.folders}`}
+                  tokens={tokens}
+                  ForwardChevron={ForwardChevron}
+                  onClick={() => onSectionChange('folders')}
+                />
+
+                <SettingsNavRow
+                  icon={Hand}
+                  title={strings.gesturesTitle}
+                  subtitle={`${strings.swipeUpLabel} · ${strings.swipeDownLabel}`}
+                  tokens={tokens}
+                  ForwardChevron={ForwardChevron}
+                  onClick={() => onSectionChange('gestures')}
+                />
+              </div>
+
+              {/* 4. Export / Import Profile JSON Backup */}
+              <div
+                data-testid="settings-json-backup"
+                className="flex flex-col gap-2.5 rounded-2xl p-3.5"
+                style={{
+                  backgroundColor: tokens.surfaceBg,
+                  border: `1px solid ${tokens.borderSubtle}`,
+                }}
+              >
+                <div>
+                  <div className="text-[12px] font-semibold">
+                    {isRtl ? 'גיבוי ושחזור פרופיל (JSON)' : 'Profile Backup & Restore (JSON)'}
+                  </div>
+                  <div className="mt-0.5 text-[11px]" style={{ color: tokens.textSecondary }}>
+                    {isRtl
+                      ? 'שמור או ייבא הגדרות כדי לא לאבד מידע בעדכוני APK.'
+                      : 'Export or import settings so you never lose data across APK updates.'}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="settings-export-json-btn"
+                    onClick={onExportProfileJson}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl text-[12px] font-medium"
+                    style={{ backgroundColor: tokens.surfaceElevated, color: tokens.textPrimary }}
+                  >
+                    <Download size={13} aria-hidden="true" />
+                    <span>{isRtl ? 'ייצא JSON' : 'Export JSON'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="settings-import-json-btn"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl text-[12px] font-medium"
+                    style={{ backgroundColor: tokens.surfaceElevated, color: tokens.textPrimary }}
+                  >
+                    <Upload size={13} aria-hidden="true" />
+                    <span>{isRtl ? 'ייבא JSON' : 'Import JSON'}</span>
+                  </button>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file || !onImportProfileJson) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const ok = onImportProfileJson(String(reader.result ?? ''));
+                        setImportStatus(ok ? 'ok' : 'error');
+                      };
+                      reader.readAsText(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
+
+                {importStatus !== 'idle' && (
+                  <div
+                    className="text-[11px]"
+                    style={{
+                      color: importStatus === 'ok' ? '#34D399' : tokens.accentColor,
+                    }}
+                  >
+                    {importStatus === 'ok'
+                      ? isRtl
+                        ? 'הפרופיל שוחזר בהצלחה.'
+                        : 'Profile restored successfully.'
+                      : isRtl
+                        ? 'קובץ JSON לא תקין.'
+                        : 'Invalid JSON backup file.'}
+                  </div>
+                )}
+              </div>
+
+              {/* Default Launcher RoleManager.ROLE_HOME Card */}
+              <div
+                className="rounded-2xl p-3.5"
+                style={{
+                  backgroundColor: tokens.surfaceBg,
+                  border: `1px solid ${tokens.borderSubtle}`,
+                }}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                      style={{
+                        backgroundColor: settings.isDefaultLauncher
+                          ? tokens.surfaceElevated
+                          : `${tokens.accentColor}20`,
+                        color: settings.isDefaultLauncher
+                          ? tokens.textPrimary
+                          : tokens.accentColor,
+                      }}
+                    >
+                      <Home size={15} strokeWidth={1.8} aria-hidden="true" />
+                    </span>
+                    <div>
+                      <div className="text-[13px] font-semibold">
+                        {strings.defaultLauncherTitle}
+                      </div>
+                      <div className="text-[11px]" style={{ color: tokens.textSecondary }}>
+                        {settings.isDefaultLauncher
+                          ? strings.defaultLauncherActive
+                          : strings.defaultLauncherInactive}
+                      </div>
+                    </div>
+                  </div>
+
+                  {settings.isDefaultLauncher ? (
+                    <button
+                      type="button"
+                      onClick={() => onUpdateSettings({ isDefaultLauncher: false })}
+                      className="min-h-[34px] shrink-0 rounded-xl px-2.5 text-[11px] font-medium"
+                      style={{
+                        backgroundColor: tokens.surfaceElevated,
+                        color: tokens.textSecondary,
+                      }}
+                    >
+                      {strings.granted}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setRoleDialogOpen(true)}
+                      className="min-h-[34px] shrink-0 rounded-xl px-3 text-[11px] font-semibold text-white"
+                      style={{ backgroundColor: tokens.accentColor }}
+                    >
+                      {strings.setAsDefaultButton}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Quick Home Toggles */}
+              <div className="flex flex-col gap-2">
+                <ToggleRow
+                  label={strings.zenMode}
+                  description={strings.zenModeDesc}
+                  checked={settings.zenMode}
+                  tokens={tokens}
+                  onToggle={() => onUpdateSettings({ zenMode: !settings.zenMode })}
+                />
+
+                <ToggleRow
+                  label={strings.screenTimeBarLabel}
+                  description={strings.screenTimeBarDesc}
+                  checked={settings.showScreenTimeBar}
+                  tokens={tokens}
+                  onToggle={() =>
+                    onUpdateSettings({
+                      showScreenTimeBar: !settings.showScreenTimeBar,
+                    })
+                  }
+                />
+
+                <ToggleRow
+                  icon={ShieldCheck}
+                  label={strings.contactsPermissionLabel}
+                  description={strings.contactsPermissionDesc}
+                  checked={settings.contactsPermissionGranted}
+                  tokens={tokens}
+                  onToggle={() =>
+                    onUpdateSettings({
+                      contactsPermissionGranted: !settings.contactsPermissionGranted,
+                    })
+                  }
+                />
+              </div>
+            </div>
+
+            {/* ==================== TIER 2: ADVANCED (COLLAPSIBLE REDLINE PRO) ==================== */}
+            <section
+              data-testid="settings-advanced-tier"
+              className="overflow-hidden rounded-2xl"
               style={{
                 backgroundColor: tokens.surfaceBg,
                 border: `1px solid ${tokens.borderSubtle}`,
               }}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <span
-                    className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-                    style={{
-                      backgroundColor: settings.isDefaultLauncher
-                        ? tokens.surfaceElevated
-                        : `${tokens.accentColor}20`,
-                      color: settings.isDefaultLauncher
-                        ? tokens.textPrimary
-                        : tokens.accentColor,
-                    }}
-                  >
-                    <Home size={18} strokeWidth={1.8} aria-hidden="true" />
-                  </span>
-                  <div>
-                    <div className="text-[14px] font-semibold">
-                      {strings.defaultLauncherTitle}
-                    </div>
-                    <div
-                      className="mt-0.5 text-[12px] leading-snug"
-                      style={{ color: tokens.textSecondary }}
-                    >
-                      {settings.isDefaultLauncher
-                        ? strings.defaultLauncherActive
-                        : strings.defaultLauncherInactive}
-                    </div>
+              <button
+                type="button"
+                data-testid="settings-advanced-toggle"
+                aria-expanded={advancedOpen}
+                onClick={() => setAdvancedOpen((v) => !v)}
+                className="flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-3 text-start"
+              >
+                <div>
+                  <div className="text-[13px] font-semibold">
+                    {isRtl ? 'מתקדם · Redline Pro' : 'Advanced · Redline Pro'}
+                  </div>
+                  <div className="text-[11px]" style={{ color: tokens.textSecondary }}>
+                    {isRtl
+                      ? 'נעילת Zero-Bypass, חוסם DNS VPN, Health Connect ותובנות שבועיות'
+                      : 'Zero-Bypass lock, Local DNS VPN, Health Connect & weekly patterns'}
                   </div>
                 </div>
-              </div>
+                {advancedOpen ? (
+                  <ChevronUp size={17} style={{ color: tokens.textMuted }} aria-hidden="true" />
+                ) : (
+                  <ChevronDown size={17} style={{ color: tokens.textMuted }} aria-hidden="true" />
+                )}
+              </button>
 
-              <div className="mt-3 flex items-center justify-between gap-2 pt-1">
-                <span
-                  className="font-mono-clock text-[11px]"
-                  style={{ color: tokens.textMuted }}
+              {advancedOpen && (
+                <div
+                  data-testid="settings-advanced-panel"
+                  className="flex flex-col gap-2.5 border-t px-3 pb-3.5 pt-3"
+                  style={{ borderColor: tokens.borderSubtle }}
                 >
-                  ROLE_HOME
-                </span>
-                {settings.isDefaultLauncher ? (
-                  <button
-                    type="button"
-                    onClick={() => onUpdateSettings({ isDefaultLauncher: false })}
-                    className="min-h-[36px] rounded-xl px-3 text-[12px] font-medium"
+                  <ToggleRow
+                    icon={Lock}
+                    label={
+                      isRtl
+                        ? 'מצב Zero-Bypass קשיח'
+                        : 'Strict Zero-Bypass Mode'
+                    }
+                    description={
+                      isRtl
+                        ? 'נעילה ביומטרית/PIN להגדרות Redline + מניעת הסרה או Force-Stop.'
+                        : 'Biometric/PIN lock for Redline settings + block uninstall & force-stop.'
+                    }
+                    checked={settings.advancedSettings.strictZeroBypass}
+                    tokens={tokens}
+                    onToggle={() =>
+                      onUpdateSettings({
+                        advancedSettings: {
+                          ...settings.advancedSettings,
+                          strictZeroBypass: !settings.advancedSettings.strictZeroBypass,
+                        },
+                      })
+                    }
+                  />
+
+                  <ToggleRow
+                    icon={GlobeLock}
+                    label={
+                      isRtl
+                        ? 'חוסם אתרים מקומי (Local DNS VPN)'
+                        : 'Local DNS VPN Website Blocker'
+                    }
+                    description={
+                      isRtl
+                        ? 'חוסם מקומית על המכשיר אתרים מסיחים בכל הדפדפנים וב-WebViews בתוך אפליקציות.'
+                        : 'Blocks distracting domains locally across all browsers and in-app WebViews.'
+                    }
+                    checked={settings.advancedSettings.localDnsVpnBlocker}
+                    tokens={tokens}
+                    onToggle={() =>
+                      onUpdateSettings({
+                        advancedSettings: {
+                          ...settings.advancedSettings,
+                          localDnsVpnBlocker: !settings.advancedSettings.localDnsVpnBlocker,
+                        },
+                      })
+                    }
+                  />
+
+                  <ToggleRow
+                    icon={Activity}
+                    label={
+                      isRtl
+                        ? 'סנכרון Health Connect / שעון חכם (תצוגה)'
+                        : 'Health Connect / Smartwatch Sync (Preview)'
+                    }
+                    description={
+                      isRtl
+                        ? 'מזהה אוטומטית ימי אימון כדי לעדכן את יעד הקלוריות והחלבון.'
+                        : 'Auto-detects workout days to adjust daily Fuel calorie & protein targets.'
+                    }
+                    checked={settings.advancedSettings.healthConnectSync}
+                    tokens={tokens}
+                    onToggle={() =>
+                      onUpdateSettings({
+                        advancedSettings: {
+                          ...settings.advancedSettings,
+                          healthConnectSync: !settings.advancedSettings.healthConnectSync,
+                        },
+                      })
+                    }
+                  />
+
+                  {/* Weekly "נקודות תורפה" (Redline Pattern Insight) Preview Card */}
+                  <div
+                    data-testid="weekly-pattern-insight-card"
+                    className="rounded-xl p-3"
                     style={{
                       backgroundColor: tokens.surfaceElevated,
-                      color: tokens.textSecondary,
+                      border: `1px solid ${tokens.accentColor}40`,
                     }}
                   >
-                    {strings.granted}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setRoleDialogOpen(true)}
-                    className="min-h-[38px] rounded-xl px-3.5 text-[12px] font-semibold text-white"
-                    style={{ backgroundColor: tokens.accentColor }}
-                  >
-                    {strings.setAsDefaultButton}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Category Navigation Rows */}
-            <div className="flex flex-col gap-2">
-              <SettingsNavRow
-                icon={Palette}
-                title={strings.appearance}
-                subtitle={`${
-                  settings.themeMode === 'dark'
-                    ? strings.themeDark
-                    : settings.themeMode === 'light'
-                      ? strings.themeLight
-                      : strings.themeSystem
-                } · ${settings.language === 'he' ? 'עברית' : 'English'}`}
-                tokens={tokens}
-                ForwardChevron={ForwardChevron}
-                onClick={() => onSectionChange('appearance')}
-              />
-
-              <SettingsNavRow
-                icon={Star}
-                title={strings.favoritesEditorTitle}
-                subtitle={strings.favoritesCount(favorites.length)}
-                tokens={tokens}
-                ForwardChevron={ForwardChevron}
-                onClick={() => onSectionChange('favorites')}
-              />
-
-              <SettingsNavRow
-                icon={FolderPlus}
-                title={strings.foldersManagerTitle}
-                subtitle={`${folders.length} ${strings.folders}`}
-                tokens={tokens}
-                ForwardChevron={ForwardChevron}
-                onClick={() => onSectionChange('folders')}
-              />
-
-              <SettingsNavRow
-                icon={Hand}
-                title={strings.gesturesTitle}
-                subtitle={`${strings.swipeUpLabel} · ${strings.swipeDownLabel}`}
-                tokens={tokens}
-                ForwardChevron={ForwardChevron}
-                onClick={() => onSectionChange('gestures')}
-              />
-            </div>
-
-            {/* Quick Home Toggles */}
-            <div className="flex flex-col gap-2">
-              <ToggleRow
-                label={strings.zenMode}
-                description={strings.zenModeDesc}
-                checked={settings.zenMode}
-                tokens={tokens}
-                onToggle={() => onUpdateSettings({ zenMode: !settings.zenMode })}
-              />
-
-              <ToggleRow
-                label={strings.statusBarLabel}
-                description={strings.statusBarDesc}
-                checked={settings.showStatusBar}
-                tokens={tokens}
-                onToggle={() =>
-                  onUpdateSettings({ showStatusBar: !settings.showStatusBar })
-                }
-              />
-
-              <ToggleRow
-                label={strings.screenTimeBarLabel}
-                description={strings.screenTimeBarDesc}
-                checked={settings.showScreenTimeBar}
-                tokens={tokens}
-                onToggle={() =>
-                  onUpdateSettings({
-                    showScreenTimeBar: !settings.showScreenTimeBar,
-                  })
-                }
-              />
-            </div>
-
-            {/* Permissions Section */}
-            <section aria-label={strings.permissionsTitle} className="flex flex-col gap-2">
-              <h3 className="px-1 text-[12px] font-medium" style={{ color: tokens.textMuted }}>
-                {strings.permissionsTitle}
-              </h3>
-              <ToggleRow
-                icon={ShieldCheck}
-                label={strings.contactsPermissionLabel}
-                description={strings.contactsPermissionDesc}
-                checked={settings.contactsPermissionGranted}
-                tokens={tokens}
-                onToggle={() =>
-                  onUpdateSettings({
-                    contactsPermissionGranted: !settings.contactsPermissionGranted,
-                  })
-                }
-              />
+                    <div className="flex items-center gap-1.5 text-[12px] font-semibold">
+                      <AlertTriangle
+                        size={13}
+                        style={{ color: tokens.accentColor }}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {isRtl
+                          ? 'תובנת נקודות תורפה שבועית'
+                          : 'Weekly Redline Pattern Insight'}
+                      </span>
+                    </div>
+                    <p
+                      className="mt-1.5 text-[11px] leading-relaxed"
+                      style={{ color: tokens.textSecondary }}
+                    >
+                      {isRtl
+                        ? 'שעת החריגה החזקה ביותר השבוע: 22:15 (YouTube ו-Instagram). הקדמת חסימת הלילה ל-22:00 צפויה לחסוך ~35 דק׳ ביום.'
+                        : 'Peak breach hour this week: 22:15 (YouTube & Instagram). Shifting Night Lock to 22:00 can save ~35m/day.'}
+                    </p>
+                    <button
+                      type="button"
+                      data-testid="adjust-night-lock-btn"
+                      onClick={() => onUpdateSettings({ nightLockTime: '22:00' })}
+                      disabled={settings.nightLockTime === '22:00'}
+                      className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[11px] font-semibold text-white transition-opacity disabled:opacity-55"
+                      style={{ backgroundColor: tokens.accentColor }}
+                    >
+                      {settings.nightLockTime === '22:00'
+                        ? isRtl
+                          ? 'חסימת לילה עודכנה ל-22:00 ✓'
+                          : 'Night Lock set to 22:00 ✓'
+                        : isRtl
+                          ? 'הקדם חסימת לילה ל-22:00 בלחיצה'
+                          : 'Shift Night Lock to 22:00'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
           </div>
         )}

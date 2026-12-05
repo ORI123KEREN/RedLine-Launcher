@@ -8,6 +8,7 @@ import {
   Music,
   Shield,
   SlidersHorizontal,
+  Sun,
 } from 'lucide-react';
 import { useRedlineStore } from './core/data/store';
 import {
@@ -23,41 +24,30 @@ import {
   type QuietInboxItem,
   type ResolvedApp,
   type SettingsSection,
-  type ShadeTaskItem,
 } from './core/model/types';
 import { useOnboardingStore } from './core/onboarding/onboardingStore';
+import { calculateNutritionTargets } from './core/onboarding/nutritionCalc';
+import { buildRedlineExportProfile } from './core/onboarding/profileExport';
 import { APK_DOWNLOAD_URL, APP_VERSION_LABEL } from './core/onboarding/types';
+import {
+  TRAINING_DAY_CALORIE_BOOST,
+  TRAINING_DAY_PROTEIN_BOOST,
+  buildSevenDayStreak,
+  calculateDailyRedlineScore,
+  pickDailyOutfit,
+} from './core/daily/dailyScore';
+import { useDailyRedlineStore } from './core/daily/dailyStore';
 import { LauncherPhoneFrame } from './feature/launcher/LauncherPhoneFrame';
 import { OnboardingExperience } from './feature/onboarding/OnboardingExperience';
+import { RedlineDailyHub } from './feature/hub/RedlineDailyHub';
 import { WorkbenchPanel } from './components/WorkbenchPanel';
 
-type AppViewMode = 'onboarding' | 'launcher';
+type AppViewMode = 'onboarding' | 'hub' | 'launcher';
 
 const DEMO_TRACKS: MediaTrackPreview[] = [
   { title: 'Deep Focus Session', artist: 'Redline Ambient · Spotify' },
   { title: 'Night Drive (Minimal)', artist: 'Monochrome FM · Spotify' },
   { title: 'Clean Tempo 118', artist: 'Instrumental Lab · Spotify' },
-];
-
-const INITIAL_SHADE_TASKS: ShadeTaskItem[] = [
-  {
-    id: 'task_1',
-    titleHe: 'לסיים 60 דק׳ עבודה עמוקה בלי טלפון',
-    titleEn: 'Complete 60m deep-work block phone-free',
-    done: false,
-  },
-  {
-    id: 'task_2',
-    titleHe: 'אימון כוח + מנת חלבון ושתייה',
-    titleEn: 'Strength workout + protein & hydration',
-    done: false,
-  },
-  {
-    id: 'task_3',
-    titleHe: 'הכנת לבוש ומסך נקי לפני 22:30',
-    titleEn: 'Prep tomorrow outfit & Night Redline at 22:30',
-    done: false,
-  },
 ];
 
 const INITIAL_QUIET_INBOX: QuietInboxItem[] = [
@@ -107,6 +97,7 @@ export default function App() {
   } = useRedlineStore();
 
   const onboarding = useOnboardingStore();
+  const daily = useDailyRedlineStore();
 
   const { settings, folders } = state;
   const strings = STRINGS[settings.language];
@@ -122,6 +113,7 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('view') === 'launcher') return 'launcher';
+      if (params.get('view') === 'hub') return 'hub';
     }
     return 'onboarding';
   });
@@ -148,11 +140,10 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [focusPhoneOnly, setFocusPhoneOnly] = useState(false);
 
-  // Stage 3 Preview State (Auto Media Player, Shade Daily Tasks, Quiet Inbox)
+  // Stage 3 Preview State (Auto Media Player & Quiet Inbox)
   const [mediaVisible, setMediaVisible] = useState(true);
   const [mediaPlaying, setMediaPlaying] = useState(true);
   const [trackIndex, setTrackIndex] = useState(0);
-  const [shadeTasks, setShadeTasks] = useState<ShadeTaskItem[]>(INITIAL_SHADE_TASKS);
   const [quietInbox, setQuietInbox] = useState<QuietInboxItem[]>(INITIAL_QUIET_INBOX);
 
   const toastTimerRef = useRef<number | null>(null);
@@ -221,7 +212,7 @@ export default function App() {
     const html = document.documentElement;
     html.lang = settings.language;
     html.dir = settings.language === 'he' ? 'rtl' : 'ltr';
-    if (viewMode === 'onboarding' || tokens.isDark) html.classList.add('dark');
+    if (viewMode !== 'launcher' || tokens.isDark) html.classList.add('dark');
     else html.classList.remove('dark');
   }, [settings.language, tokens.isDark, viewMode]);
 
@@ -364,14 +355,103 @@ export default function App() {
     setMediaVisible(false);
   }, []);
 
-  const handleToggleTaskDone = useCallback((taskId: string) => {
-    setShadeTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, done: !t.done } : t))
-    );
-  }, []);
-
   const handleClearQuietInbox = useCallback(() => {
     setQuietInbox([]);
+  }, []);
+
+  const handleToggleModuleSynced = useCallback(
+    (mod: 'nutrition' | 'wardrobe') => {
+      onboarding.toggleModule(mod);
+      updateSettings({
+        activeModules: {
+          ...settings.activeModules,
+          focus: true,
+          [mod]: !settings.activeModules[mod],
+        },
+      });
+    },
+    [onboarding, settings.activeModules, updateSettings]
+  );
+
+  const handleExportProfileJson = useCallback(() => {
+    const profile = buildRedlineExportProfile(onboarding.state, settings.language);
+    const payload = {
+      ...profile,
+      launcherSettings: {
+        dailyBudgetMinutes: settings.dailyBudgetMinutes,
+        nightLockTime: settings.nightLockTime,
+        quietInboxKeywords: settings.quietInboxKeywords,
+        activeModules: settings.activeModules,
+        advancedSettings: settings.advancedSettings,
+      },
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'redline_profile.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(settings.language === 'he' ? 'קובץ הגיבוי נשמר' : 'Profile backup exported');
+  }, [onboarding.state, settings, showToast]);
+
+  const handleImportProfileJson = useCallback(
+    (rawJson: string): boolean => {
+      try {
+        const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+        if (!parsed || typeof parsed !== 'object') return false;
+        const focus = parsed.focus as { dailyBudgetMinutes?: number } | undefined;
+        const modules = parsed.modules as { nutrition?: boolean; wardrobe?: boolean } | undefined;
+        const ls = parsed.launcherSettings as Partial<typeof settings> | undefined;
+
+        updateSettings({
+          ...(typeof focus?.dailyBudgetMinutes === 'number'
+            ? { dailyBudgetMinutes: focus.dailyBudgetMinutes }
+            : {}),
+          ...(typeof ls?.dailyBudgetMinutes === 'number'
+            ? { dailyBudgetMinutes: ls.dailyBudgetMinutes }
+            : {}),
+          ...(typeof ls?.nightLockTime === 'string' ? { nightLockTime: ls.nightLockTime } : {}),
+          ...(Array.isArray(ls?.quietInboxKeywords)
+            ? { quietInboxKeywords: ls.quietInboxKeywords as string[] }
+            : {}),
+          ...(modules
+            ? {
+                activeModules: {
+                  focus: true,
+                  nutrition: Boolean(modules.nutrition),
+                  wardrobe: Boolean(modules.wardrobe),
+                },
+              }
+            : {}),
+          ...(ls?.advancedSettings
+            ? {
+                advancedSettings: {
+                  ...settings.advancedSettings,
+                  ...ls.advancedSettings,
+                },
+              }
+            : {}),
+        });
+        showToast(settings.language === 'he' ? 'הפרופיל שוחזר מהגיבוי' : 'Profile backup imported');
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [settings.advancedSettings, settings.language, showToast, updateSettings]
+  );
+
+  const handleOpenRedlineHubInPhone = useCallback(() => {
+    setShadeOpen(false);
+    setLongPressOpen(false);
+    setActionAppKey(null);
+    setScreen('home');
+    setActiveAppLaunch({ appKey: makeAppKey('com.redline.hub', 0) });
   }, []);
 
   const handleApplyOnboarding = useCallback(() => {
@@ -420,6 +500,135 @@ export default function App() {
       ? `rgba(13, 14, 18, ${settings.wallpaperDimAlpha})`
       : `rgba(250, 250, 250, ${settings.wallpaperDimAlpha})`;
 
+  // Daily Hub computed targets, outfit, Daily Redline Score & 7-Day Streak
+  const nutritionTargets = useMemo(
+    () => calculateNutritionTargets(onboarding.state.nutrition),
+    [onboarding.state.nutrition]
+  );
+
+  const effectiveModules = useMemo(
+    () => ({
+      focus: true,
+      nutrition: settings.activeModules.nutrition,
+      wardrobe: settings.activeModules.wardrobe,
+    }),
+    [settings.activeModules]
+  );
+
+  const dailyOutfit = useMemo(
+    () =>
+      pickDailyOutfit({
+        wardrobe: onboarding.state.wardrobe,
+        language: settings.language,
+        trainingDay: daily.today.trainingDay,
+        shuffleIndex: daily.today.outfitShuffleIndex,
+        yesterdayItemIds: daily.yesterdayOutfitItemIds,
+      }),
+    [
+      onboarding.state.wardrobe,
+      settings.language,
+      daily.today.trainingDay,
+      daily.today.outfitShuffleIndex,
+      daily.yesterdayOutfitItemIds,
+    ]
+  );
+
+  const activeScheduleSummary = useMemo(() => {
+    return isHe
+      ? `חסימת לילה ${settings.nightLockTime}`
+      : `Night lock ${settings.nightLockTime}`;
+  }, [isHe, settings.nightLockTime]);
+
+  const consumedCalories = useMemo(
+    () => daily.today.meals.reduce((sum, m) => sum + m.kcal, 0),
+    [daily.today.meals]
+  );
+  const consumedProteinG = useMemo(
+    () => daily.today.meals.reduce((sum, m) => sum + m.proteinG, 0),
+    [daily.today.meals]
+  );
+  const todayTargetCalories =
+    nutritionTargets.dailyCaloriesKcal +
+    (daily.today.trainingDay ? TRAINING_DAY_CALORIE_BOOST : 0);
+  const todayTargetProteinG =
+    nutritionTargets.dailyProteinG +
+    (daily.today.trainingDay ? TRAINING_DAY_PROTEIN_BOOST : 0);
+
+  const scoreBreakdown = useMemo(
+    () =>
+      calculateDailyRedlineScore({
+        modules: effectiveModules,
+        usedScreenMinutes: daily.today.usedScreenMinutes,
+        dailyBudgetMinutes: settings.dailyBudgetMinutes,
+        consumedCalories,
+        targetCalories: todayTargetCalories,
+        consumedProteinG,
+        targetProteinG: todayTargetProteinG,
+        outfitConfirmed: Boolean(daily.today.confirmedOutfitItemIds),
+        tasksTotal: daily.today.tasks.length,
+        tasksCompleted: daily.today.tasks.filter((t) => t.done).length,
+      }),
+    [
+      effectiveModules,
+      daily.today.usedScreenMinutes,
+      daily.today.confirmedOutfitItemIds,
+      daily.today.tasks,
+      settings.dailyBudgetMinutes,
+      consumedCalories,
+      todayTargetCalories,
+      consumedProteinG,
+      todayTargetProteinG,
+    ]
+  );
+
+  const streakDays = useMemo(
+    () =>
+      buildSevenDayStreak({
+        todayDate: now,
+        todayScore: scoreBreakdown.score,
+        todayBreach: scoreBreakdown.hasRedlineBreach,
+        historyByDate: daily.streakHistory,
+      }),
+    [now, scoreBreakdown.score, scoreBreakdown.hasRedlineBreach, daily.streakHistory]
+  );
+
+  const renderDailyHub = (compact: boolean) => (
+    <RedlineDailyHub
+      language={settings.language}
+      compact={compact}
+      modules={effectiveModules}
+      morningBriefingDismissed={daily.today.morningBriefingDismissed}
+      trainingDay={daily.today.trainingDay}
+      dailyBudgetMinutes={settings.dailyBudgetMinutes}
+      usedScreenMinutes={daily.today.usedScreenMinutes}
+      activeScheduleSummary={activeScheduleSummary}
+      nightLockTime={settings.nightLockTime}
+      baseCalories={nutritionTargets.dailyCaloriesKcal}
+      baseProteinG={nutritionTargets.dailyProteinG}
+      waterLiters={nutritionTargets.waterLiters}
+      nutritionSimpleMode={onboarding.state.nutrition.mode === 'simple'}
+      meals={daily.today.meals}
+      mealPresets={daily.allMealPresets}
+      outfit={dailyOutfit}
+      outfitConfirmed={Boolean(daily.today.confirmedOutfitItemIds)}
+      tasks={daily.today.tasks}
+      scoreBreakdown={scoreBreakdown}
+      streakDays={streakDays}
+      onDismissMorningBriefing={daily.dismissMorningBriefing}
+      onReopenMorningBriefing={daily.reopenMorningBriefing}
+      onToggleTrainingDay={daily.toggleTrainingDay}
+      onLogMealText={(txt) => daily.logMealFromText(txt, settings.language)}
+      onLogMealPreset={(preset) => daily.logMealPreset(preset, settings.language)}
+      onDeleteMeal={daily.deleteMeal}
+      onSaveMealPreset={daily.saveMealAsPreset}
+      onConfirmOutfit={() => daily.confirmOutfit(dailyOutfit.itemIds, dailyOutfit.labels)}
+      onShuffleOutfit={daily.shuffleOutfit}
+      onAddTask={daily.addTask}
+      onToggleTaskDone={daily.toggleTaskDone}
+      onDeleteTask={daily.deleteTask}
+    />
+  );
+
   const renderPhoneFrame = (compact: boolean) => (
     <LauncherPhoneFrame
       compact={compact}
@@ -451,15 +660,25 @@ export default function App() {
       mediaVisible={mediaVisible}
       mediaPlaying={mediaPlaying}
       currentTrack={DEMO_TRACKS[trackIndex]}
-      tasks={shadeTasks}
+      tasks={daily.today.tasks}
       quietInbox={quietInbox}
+      dailyScore={scoreBreakdown.score}
+      morningBriefingDismissed={daily.today.morningBriefingDismissed}
+      redlineHubContent={renderDailyHub(true)}
       onToggleMediaPlay={() => setMediaPlaying((v) => !v)}
       onNextTrack={() => setTrackIndex((i) => (i + 1) % DEMO_TRACKS.length)}
       onStopMedia={handleStopMedia}
       onToggleMediaVisible={handleToggleMediaVisible}
       onToggleFocusMode={handleToggleFocusMode}
-      onToggleTaskDone={handleToggleTaskDone}
+      onToggleTaskDone={daily.toggleTaskDone}
       onClearQuietInbox={handleClearQuietInbox}
+      onOpenMorningBriefing={() => {
+        daily.reopenMorningBriefing();
+        handleOpenRedlineHubInPhone();
+      }}
+      onToggleModule={handleToggleModuleSynced}
+      onExportProfileJson={handleExportProfileJson}
+      onImportProfileJson={handleImportProfileJson}
       onSetScreen={setScreen}
       onSetSettingsSection={setSettingsSection}
       onSetSearchQuery={setSearchQuery}
@@ -491,14 +710,14 @@ export default function App() {
       className="flex min-h-[100dvh] w-full flex-col transition-colors duration-200"
       style={{
         backgroundColor:
-          viewMode === 'onboarding'
+          viewMode !== 'launcher'
             ? '#0D0E12'
             : tokens.isAmoled
               ? '#000000'
               : tokens.isDark
                 ? '#08090C'
                 : '#ECEEF2',
-        color: viewMode === 'onboarding' ? '#F3F4F6' : tokens.textPrimary,
+        color: viewMode !== 'launcher' ? '#F3F4F6' : tokens.textPrimary,
       }}
     >
       {/* Clean 3-Zone Top Header */}
@@ -531,19 +750,31 @@ export default function App() {
               type="button"
               onClick={() => setViewMode('onboarding')}
               data-testid="nav-onboarding-tab"
-              className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
+              className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
                 viewMode === 'onboarding'
                   ? 'bg-[#1C1F27] text-[#F3F4F6]'
                   : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
               }`}
             >
-              {isHe ? 'התאמה אישית' : 'Personal Setup'}
+              {isHe ? 'התאמה' : 'Setup'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('hub')}
+              data-testid="nav-hub-tab"
+              className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
+                viewMode === 'hub'
+                  ? 'bg-[#1C1F27] text-[#F3F4F6]'
+                  : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
+              }`}
+            >
+              {isHe ? 'Redline Hub' : 'Redline Hub'}
             </button>
             <button
               type="button"
               onClick={() => setViewMode('launcher')}
               data-testid="nav-launcher-tab"
-              className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
+              className={`whitespace-nowrap rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:text-[12px] ${
                 viewMode === 'launcher'
                   ? 'bg-[#1C1F27] text-[#F3F4F6]'
                   : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
@@ -590,6 +821,8 @@ export default function App() {
             onOpenFullLauncher={() => setViewMode('launcher')}
           />
         </main>
+      ) : viewMode === 'hub' ? (
+        <main className="flex flex-1 flex-col">{renderDailyHub(false)}</main>
       ) : (
         <main className="relative flex flex-1 items-center justify-center px-0 py-0 lg:px-8 lg:py-6">
           {/* Dev-only Focus Toggle (hidden for public visitors unless ?dev=1) */}
@@ -662,9 +895,9 @@ export default function App() {
                   onTriggerBack={handleSystemBack}
                   onResetAll={() => {
                     resetAllData();
+                    daily.resetToday();
                     setActiveAppLaunch(null);
                     setReadNotificationKeys({});
-                    setShadeTasks(INITIAL_SHADE_TASKS);
                     setQuietInbox(INITIAL_QUIET_INBOX);
                     setMediaVisible(true);
                     setMediaPlaying(true);
@@ -731,6 +964,25 @@ export default function App() {
 
                   <button
                     type="button"
+                    data-testid="companion-open-hub"
+                    onClick={handleOpenRedlineHubInPhone}
+                    className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#F3F4F6] transition-colors hover:border-white/15"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Sun size={15} className="text-[#E53935]" aria-hidden="true" />
+                      <span>
+                        {isHe
+                          ? 'פתח Redline Hub ותדריך בוקר'
+                          : 'Open Redline Hub & Briefing'}
+                      </span>
+                    </span>
+                    <span dir="ltr" className="font-mono-clock text-[11px] text-[#9CA3AF]">
+                      {scoreBreakdown.score}%
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
                     data-testid="companion-open-shade"
                     onClick={() => {
                       setActiveAppLaunch(null);
@@ -747,7 +999,7 @@ export default function App() {
                       </span>
                     </span>
                     <span className="font-mono-clock text-[11px] text-[#9CA3AF]">
-                      {shadeTasks.filter((t) => !t.done).length}
+                      {daily.today.tasks.filter((t) => !t.done).length}
                     </span>
                   </button>
 
@@ -773,15 +1025,13 @@ export default function App() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setViewMode('onboarding');
-                      onboarding.setStep('modules');
-                    }}
+                    data-testid="companion-open-settings"
+                    onClick={() => openSettings('overview', 'home')}
                     className="flex min-h-[46px] items-center justify-between gap-3 rounded-xl border border-white/8 bg-[#0D0E12]/70 px-3.5 py-2.5 text-start text-[13px] font-medium text-[#9CA3AF] transition-colors hover:text-[#F3F4F6]"
                   >
                     <span className="flex items-center gap-2.5">
                       <SlidersHorizontal size={15} aria-hidden="true" />
-                      <span>{isHe ? 'ערוך הגדרות התאמה אישית' : 'Edit Personal Setup'}</span>
+                      <span>{isHe ? 'הגדרות Redline (בסיסי / מתקדם)' : 'Redline Settings (Basic / Pro)'}</span>
                     </span>
                   </button>
                 </div>

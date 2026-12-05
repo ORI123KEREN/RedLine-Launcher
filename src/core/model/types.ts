@@ -31,7 +31,8 @@ export type AppIconKey =
   | 'send'
   | 'terminal'
   | 'book-open'
-  | 'headphones';
+  | 'headphones'
+  | 'shield';
 
 export interface InstalledApp {
   packageName: string;
@@ -111,6 +112,13 @@ export interface LauncherSettings {
     focus: boolean;
     nutrition: boolean;
     wardrobe: boolean;
+  };
+  quietInboxKeywords: string[];
+  nightLockTime: string;
+  advancedSettings: {
+    strictZeroBypass: boolean;
+    localDnsVpnBlocker: boolean;
+    healthConnectSync: boolean;
   };
   profileAppliedFromSetup: boolean;
   isDefaultLauncher: boolean; // RoleManager.ROLE_HOME state

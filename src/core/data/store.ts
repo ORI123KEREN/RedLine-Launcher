@@ -36,17 +36,40 @@ function loadInitialState(): RedlinePersistedState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<RedlinePersistedState>;
+      const loadedApps =
+        Array.isArray(parsed.installedApps) && parsed.installedApps.length > 0
+          ? parsed.installedApps
+          : SEED_INSTALLED_APPS;
+      const hasRedlineHub = loadedApps.some((a) => a.packageName === 'com.redline.hub');
+      const mergedApps = hasRedlineHub
+        ? loadedApps
+        : [SEED_INSTALLED_APPS[0], ...loadedApps];
+
+      const mergedSettings: LauncherSettings = {
+        ...INITIAL_SETTINGS,
+        ...(parsed.settings ?? {}),
+        activeModules: {
+          ...INITIAL_SETTINGS.activeModules,
+          ...(parsed.settings?.activeModules ?? {}),
+          focus: true,
+        },
+        quietInboxKeywords: Array.isArray(parsed.settings?.quietInboxKeywords)
+          ? parsed.settings.quietInboxKeywords
+          : INITIAL_SETTINGS.quietInboxKeywords,
+        advancedSettings: {
+          ...INITIAL_SETTINGS.advancedSettings,
+          ...(parsed.settings?.advancedSettings ?? {}),
+        },
+      };
+
       return {
-        installedApps:
-          Array.isArray(parsed.installedApps) && parsed.installedApps.length > 0
-            ? parsed.installedApps
-            : SEED_INSTALLED_APPS,
+        installedApps: mergedApps,
         appConfigs:
           parsed.appConfigs && typeof parsed.appConfigs === 'object'
             ? { ...createInitialAppConfigs(), ...parsed.appConfigs }
             : createInitialAppConfigs(),
         folders: Array.isArray(parsed.folders) ? parsed.folders : SEED_FOLDERS,
-        settings: { ...INITIAL_SETTINGS, ...(parsed.settings ?? {}) },
+        settings: mergedSettings,
         usageSessions: Array.isArray(parsed.usageSessions) ? parsed.usageSessions : [],
         redlineBreaches: Array.isArray(parsed.redlineBreaches) ? parsed.redlineBreaches : [],
       };
@@ -328,6 +351,7 @@ export function useRedlineStore() {
         };
       }
 
+      const nightSchedule = onboarding.focus.schedules.find((s) => s.id === 'night');
       return {
         ...prev,
         appConfigs: nextConfigs,
@@ -335,6 +359,7 @@ export function useRedlineStore() {
           ...prev.settings,
           showScreenTimeBar: true,
           dailyBudgetMinutes: onboarding.focus.dailyBudgetMinutes,
+          nightLockTime: nightSchedule?.start || prev.settings.nightLockTime,
           awarenessQuestion: onboarding.focus.awarenessQuestion.trim() || prev.settings.awarenessQuestion,
           activeModules: {
             focus: true,

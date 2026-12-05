@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Home } from 'lucide-react';
 import type { ResolvedThemeTokens } from '../../core/designsystem/theme';
 import type { RedlineStrings } from '../../core/i18n/strings';
@@ -29,6 +30,7 @@ interface ActiveAppScreenProps {
   strings: RedlineStrings;
   initialContact?: ContactItem;
   initialSearchQuery?: string;
+  redlineHubContent?: ReactNode;
   onBack: () => void;
   onGoHome: () => void;
   onOpenNotificationShade: () => void;
@@ -44,6 +46,7 @@ export function ActiveAppScreen({
   strings,
   initialContact,
   initialSearchQuery,
+  redlineHubContent,
   onBack,
   onGoHome,
   onOpenNotificationShade,
@@ -62,6 +65,9 @@ export function ActiveAppScreen({
       initialSearchQuery,
     };
 
+    if (pkg === 'com.redline.hub' && redlineHubContent) {
+      return redlineHubContent;
+    }
     if (pkg.includes('whatsapp') || pkg.includes('telegram') || pkg.includes('slack')) {
       return <MessagingAppView {...viewProps} />;
     }

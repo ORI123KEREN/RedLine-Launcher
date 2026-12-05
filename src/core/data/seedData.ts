@@ -9,6 +9,16 @@ import { makeAppKey } from '../model/types';
 
 export const SEED_INSTALLED_APPS: InstalledApp[] = [
   {
+    packageName: 'com.redline.hub',
+    userSerialNumber: 0,
+    label: 'Redline Hub',
+    labelHe: 'Redline Hub',
+    iconKey: 'shield',
+    isSystemApp: true,
+    isWorkProfile: false,
+    versionName: '2.0',
+  },
+  {
     packageName: 'com.google.android.dialer',
     userSerialNumber: 0,
     label: 'Phone',
@@ -353,6 +363,13 @@ export const INITIAL_SETTINGS: LauncherSettings = {
     focus: true,
     nutrition: true,
     wardrobe: true,
+  },
+  quietInboxKeywords: ['קוד אימות', 'OTP', 'דחוף', 'urgent'],
+  nightLockTime: '22:30',
+  advancedSettings: {
+    strictZeroBypass: false,
+    localDnsVpnBlocker: true,
+    healthConnectSync: false,
   },
   profileAppliedFromSetup: false,
   isDefaultLauncher: true,

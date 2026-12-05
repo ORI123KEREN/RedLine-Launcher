@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type {
   ContactItem,
   FolderEntity,
@@ -52,6 +53,9 @@ interface LauncherPhoneFrameProps {
   currentTrack: MediaTrackPreview;
   tasks: ShadeTaskItem[];
   quietInbox: QuietInboxItem[];
+  dailyScore?: number;
+  morningBriefingDismissed?: boolean;
+  redlineHubContent?: ReactNode;
   onToggleMediaPlay: () => void;
   onNextTrack: () => void;
   onStopMedia: () => void;
@@ -59,6 +63,10 @@ interface LauncherPhoneFrameProps {
   onToggleFocusMode: () => void;
   onToggleTaskDone: (taskId: string) => void;
   onClearQuietInbox: () => void;
+  onOpenMorningBriefing?: () => void;
+  onToggleModule?: (mod: 'nutrition' | 'wardrobe') => void;
+  onExportProfileJson?: () => void;
+  onImportProfileJson?: (rawJson: string) => boolean;
   // Standard Launcher Callbacks
   onSetScreen: (screen: LauncherScreen) => void;
   onSetSettingsSection: (section: SettingsSection) => void;
@@ -117,6 +125,9 @@ export function LauncherPhoneFrame({
   currentTrack,
   tasks,
   quietInbox,
+  dailyScore,
+  morningBriefingDismissed,
+  redlineHubContent,
   onToggleMediaPlay,
   onNextTrack,
   onStopMedia,
@@ -124,6 +135,10 @@ export function LauncherPhoneFrame({
   onToggleFocusMode,
   onToggleTaskDone,
   onClearQuietInbox,
+  onOpenMorningBriefing,
+  onToggleModule,
+  onExportProfileJson,
+  onImportProfileJson,
   onSetScreen,
   onSetSettingsSection,
   onSetSearchQuery,
@@ -185,6 +200,7 @@ export function LauncherPhoneFrame({
             strings={strings}
             initialContact={activeAppInitialContact}
             initialSearchQuery={activeAppInitialSearchQuery}
+            redlineHubContent={redlineHubContent}
             onBack={onCloseActiveApp}
             onGoHome={onGoHome}
             onOpenNotificationShade={() => onSetShadeOpen(true)}
@@ -258,6 +274,9 @@ export function LauncherPhoneFrame({
                 onReorderFavorite={onReorderFavorite}
                 onCreateFolder={onCreateFolder}
                 onDeleteFolder={onDeleteFolder}
+                onToggleModule={onToggleModule}
+                onExportProfileJson={onExportProfileJson}
+                onImportProfileJson={onImportProfileJson}
                 onClose={() => onSetScreen(settingsReturnScreen)}
               />
             )}
@@ -304,6 +323,8 @@ export function LauncherPhoneFrame({
         mediaVisible={mediaVisible}
         tasks={tasks}
         quietInbox={quietInbox}
+        dailyScore={dailyScore}
+        morningBriefingDismissed={morningBriefingDismissed}
         tokens={tokens}
         strings={strings}
         onToggleBatterySaver={() =>
@@ -313,6 +334,7 @@ export function LauncherPhoneFrame({
         onToggleMediaVisible={onToggleMediaVisible}
         onToggleTaskDone={onToggleTaskDone}
         onClearQuietInbox={onClearQuietInbox}
+        onOpenMorningBriefing={onOpenMorningBriefing}
         onClose={() => onSetShadeOpen(false)}
       />
 
